@@ -14,9 +14,7 @@ fi
 # logo.png solo se usa para generar los iconos; no se copia a www (pesa 1.4 MB y la web no lo usa)
 # hls.js en local para no depender del CDN en la TV (si falla, la app usa el CDN como respaldo)
 curl -fsSL --max-time 40 https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.8/hls.min.js -o www/hls.min.js || { rm -f www/hls.min.js; echo "AVISO: no se pudo descargar hls.js; se usará el CDN"; }
-# QR y emparejamiento en local (si falla, la app usa el CDN como respaldo)
-curl -fsSL --max-time 40 https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js -o www/qrcode.js || { rm -f www/qrcode.js; echo "AVISO: no se pudo descargar qrcode.js; se usará el CDN"; }
-curl -fsSL --max-time 40 https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js -o www/peerjs.min.js || { rm -f www/peerjs.min.js; echo "AVISO: no se pudo descargar peerjs; se usará el CDN"; }
+# (QR eliminado: el acceso es solo con usuario y contraseña)
 
 # Poppins local: se descarga en la compilación (GitHub tiene internet). Si falla, se mantiene Google Fonts.
 mkdir -p www/fonts
@@ -580,9 +578,14 @@ public class NativePlayerPlugin extends Plugin {
     DefaultRenderersFactory rf = new DefaultRenderersFactory(getActivity())
         .setEnableDecoderFallback(true)
         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
+    int pvProfile = getActivity().getSharedPreferences("yeral_prefs", android.content.Context.MODE_PRIVATE).getInt("buffer", 0);
+    int[] pvBd = pvProfile == 0 ? new int[]{1500, 12000, 250, 1000} :
+        (pvProfile == 2 ? new int[]{8000, 30000, 1500, 3000} : new int[]{3000, 15000, 500, 1500});
     androidx.media3.exoplayer.DefaultLoadControl pvLc =
         new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-            .setBufferDurationsMs(10000, 25000, 500, 1500)
+            .setBufferDurationsMs(pvBd[0], pvBd[1], pvBd[2], pvBd[3])
+            .setTargetBufferBytes(pvProfile == 0 ? 16 * 1024 * 1024 : (pvProfile == 2 ? 40 * 1024 * 1024 : 24 * 1024 * 1024))
+            .setBackBuffer(0, false)
             .build();
     player = new ExoPlayer.Builder(getActivity(), rf)
         .setLoadControl(pvLc)
@@ -1171,11 +1174,15 @@ public class PlayerActivity extends Activity {
                 DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
 
     /* Búfer según el perfil elegido en Opciones (Rápido / Normal / Estable).
-       Normal = configuración original: 15/50 s, empieza con 1 s, tras corte 2,5 s. */
-    int[] bd = bufferDurations(bufferProfile());
+       Rápido = valores de ULTRA4K (empieza con 2 s, reanuda con 0,25 s). */
+    int bufProfile = bufferProfile();
+    int[] bd = bufferDurations(bufProfile);
     androidx.media3.exoplayer.DefaultLoadControl lc =
         new androidx.media3.exoplayer.DefaultLoadControl.Builder()
             .setBufferDurationsMs(bd[0], bd[1], bd[2], bd[3])
+            .setTargetBufferBytes(bufProfile == 0 ? 32 * 1024 * 1024 : (bufProfile == 2 ? 40 * 1024 * 1024 : 24 * 1024 * 1024))
+            .setBackBuffer(0, false)
+            .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
     player = new ExoPlayer.Builder(this, rf)
@@ -1974,9 +1981,9 @@ public class PlayerActivity extends Activity {
 
   private static int[] bufferDurations(int profile) {
     switch (profile) {
-      case 0:  return new int[]{10000, 25000, 500, 1500};    /* Rápido: menos retraso en TV en vivo */
-      case 2:  return new int[]{30000, 120000, 2500, 5000};  /* Estable: internet lenta o 4K/8K */
-      default: return new int[]{15000, 50000, 1000, 2500};   /* Normal: igual que antes */
+      case 0:  return new int[]{2000, 20000, 250, 1000};     /* Rápido (como ULTRA4K): arranque y zapping ágil */
+      case 2:  return new int[]{8000, 30000, 1500, 3000};    /* Estable: internet lenta o 4K/8K */
+      default: return new int[]{3000, 15000, 500, 1500};     /* Normal */
     }
   }
 
@@ -1984,9 +1991,9 @@ public class PlayerActivity extends Activity {
   private void pickBuffer() {
     final int cur = bufferProfile();
     final String[] labels = {
-        "Rápido · 10/25 s · menos retraso en TV en vivo",
-        "Normal · 15/50 s · uso general",
-        "Estable · 30/120 s · internet lenta o 4K/8K"};
+        "Rápido · 2/20 s · arranque inmediato, menos retraso en TV en vivo",
+        "Normal · 3/15 s · uso general",
+        "Estable · 8/30 s · internet lenta o 4K/8K"};
     for (int i = 0; i < labels.length; i++) if (i == cur) labels[i] = "✓ " + labels[i];
     new SideMenu(this).setTitle("Buffer")
         .setItems(labels, (d, w) -> {
@@ -2770,9 +2777,11 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   private void startVlc() throws Exception {
     Class<?> cLib = Class.forName("org.videolan.libvlc.LibVLC");
     ArrayList<String> o = new ArrayList<>();
-    o.add("--network-caching=3000");
-    o.add("--live-caching=3000");
-    o.add("--file-caching=3000");
+    int vlcProf = getSharedPreferences("yeral_prefs", MODE_PRIVATE).getInt("buffer", 0);
+    int vlcCache = vlcProf == 0 ? 300 : (vlcProf == 2 ? 2000 : 800);
+    o.add("--network-caching=" + vlcCache);
+    o.add("--live-caching=" + vlcCache);
+    o.add("--file-caching=" + vlcCache);
     o.add("--http-reconnect");
     o.add("--http-user-agent=" + UA);
     libVlc = build(cLib, getApplicationContext(), o);
@@ -2785,7 +2794,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
 
     Class<?> cMedia = Class.forName("org.videolan.libvlc.Media");
     Object media = build(cMedia, libVlc, android.net.Uri.parse(curUrl));
-    try { call(media, "addOption", ":network-caching=3000"); } catch (Throwable t) { /* opcional */ }
+    try { call(media, "addOption", ":network-caching=" + vlcCache); } catch (Throwable t) { /* opcional */ }
     try { call(media, "addOption", ":http-reconnect"); } catch (Throwable t) { /* opcional */ }
     try { call(media, "setHWDecoderEnabled", Boolean.TRUE, Boolean.FALSE); } catch (Throwable t) { /* opcional */ }
     call(vlcMp, "setMedia", media);
@@ -2875,9 +2884,15 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
       mpvOpt("ao", "audiotrack,opensles");
       mpvOpt("user-agent", UA);
       mpvOpt("cache", "yes");
-      mpvOpt("cache-secs", "20");
-      mpvOpt("demuxer-max-bytes", "67108864");
-      mpvOpt("network-timeout", "20");
+      int mpvProf = getSharedPreferences("yeral_prefs", MODE_PRIVATE).getInt("buffer", 0);
+      mpvOpt("cache-secs", String.valueOf(mpvProf == 0 ? 8 : (mpvProf == 2 ? 20 : 12)));
+      mpvOpt("demuxer-max-bytes", mpvProf == 2 ? "33554432" : "25165824");
+      mpvOpt("cache-pause-initial", "no");
+      mpvOpt("cache-pause-wait", "0.5");
+      mpvOpt("demuxer-readahead-secs", "6");
+      mpvOpt("vd-lavc-fast", "yes");
+      mpvOpt("audio-buffer", "0.2");
+      mpvOpt("network-timeout", "15");
       mpvOpt("tls-verify", "no");
       mpvOpt("keep-open", "no");
       mpvOpt("idle", "yes");

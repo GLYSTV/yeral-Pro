@@ -122,3 +122,11 @@ Revisión 27-11-2026 (rendimiento y estabilidad):
 - Carpetas de Películas/Series: cantidad real de contenido en cada carpeta (una consulta por sesión), se actualiza sola al terminar.
 - Nueva carpeta "RECIÉN AÑADIDAS" (las 300 más nuevas), en segundo lugar justo después de TODO. Se quitó "Visto recientemente" de la lista de carpetas.
 - Botón "Actualizar contenido" arriba en Películas/Series/TV (gira mientras actualiza y mantiene la carpeta abierta).
+
+
+Login simple + buffer rápido (04-12-2026):
+- Login: solo Usuario y Contraseña (con ojo para ver la clave). Se quitó el QR, el emparejamiento con el móvil, la cuadrícula de listas y el diálogo «Añadir lista».
+- Servidor: en index.html, bloque «Login», variable YERAL_SERVERS (ej. ["http://mi-servidor.com:8080"]). Si la rellenas, el campo Servidor se oculta y se prueban en orden. Si está vacía, aparece el campo Servidor (se recuerda).
+- Control remoto del TV: ARRIBA/ABAJO cambian de campo, OK abre el teclado / entra, DERECHA desde la contraseña va al ojo. El foco aparece solo en el primer campo vacío; recuerda el último usuario.
+- Buffer Rápido (por defecto) igual que ULTRA4K: ExoPlayer 2/20 s (arranca con 2 s, reanuda con 0,25 s, 32 MB, back-buffer 0); Normal 3/15 s; Estable 8/30 s. Vista previa, VLC (0,3/0,8/2 s) y MPV ajustados al mismo perfil; HLS web con los mismos parámetros que ULTRA4K.
+- build-yeral.sh ya no descarga qrcode.js ni peerjs.
