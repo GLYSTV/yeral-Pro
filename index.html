@@ -698,34 +698,47 @@ html body #home #tiles .tile{display:flex!important;flex-direction:row!important
 html body #home #tiles .tile[data-h=live]::after{content:""!important;top:50%!important;right:12px!important;transform:translateY(-50%);width:9px;height:9px;padding:0!important;font-size:0!important;border-radius:50%;background:#ff2d55!important;animation:yPulse 1.6s infinite}
 @keyframes yPulse{0%{box-shadow:0 0 0 0 rgba(255,45,85,.7)}70%{box-shadow:0 0 0 8px rgba(255,45,85,0)}100%{box-shadow:0 0 0 0 rgba(255,45,85,0)}}
 .mg-btn{width:38px;height:38px;border-radius:50%!important;padding:0!important;display:grid;place-items:center;font-size:17px}
-</style>
-<style id="yeral-login-simple">
-/* Login simple: solo usuario y contraseña, sin QR ni listas */
-#qrbox,#plBox,#addDlg{display:none!important}
-#login .lw,#login .lw.two{max-width:460px!important;margin:0 auto;grid-template-columns:1fr!important;grid-template-areas:"brand" "form"!important}
-#login .lw>.lc{grid-area:form!important}
-#login .lc h1{font-size:26px}
-#login .lc input{font-size:18px;padding:14px 16px}
-#login .lc .btn{height:54px;font-size:17px;font-weight:800}
-#login .lc input:focus,#login .lc .btn:focus,#login .pw button:focus{outline:3px solid #fff!important;outline-offset:2px;box-shadow:0 0 0 5px rgba(77,142,255,.6)!important}
-#login .pw button:focus{border-radius:10px}
-#lerr{display:none}
+
+/* ===== v27: sin QR (control remoto) + listas a ancho completo ===== */
+#login #qrbox,#qrbox{display:none!important}
+#login .lw,#login .lw.two{grid-template-columns:minmax(0,860px)!important;grid-template-areas:"brand" "lists"!important;justify-content:center}
 </style>
 </head>
+<script>(function(){try{var seen={},add=function(u){try{var o=new URL(u).origin;if(seen[o])return;seen[o]=1;var l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='';document.head.appendChild(l);var d=document.createElement('link');d.rel='dns-prefetch';d.href=o;document.head.appendChild(d)}catch(e){}};
+var L=JSON.parse(localStorage.getItem('pro_lists')||'[]');(L||[]).forEach(function(x){if(x&&x.s)add(x.s)});var S0=JSON.parse(localStorage.getItem('pro_sess')||'null');if(S0&&S0.s)add(S0.s)}catch(e){}})();</script>
 <body>
 <div id="intro" aria-hidden="true"><div class="ic"><div class="yi-logo"></div><div class="is">Fe que inspira… Contenido para toda la familia</div><div class="ib2"><i></i></div></div></div>
 <div id="login"><div class="lw">
 <div class="brand"><div class="bi" role="img" aria-label="YERAL-Pro"></div><div><div class="bt">YERAL<span class="logo">-</span><em>Pro</em></div><div class="bs">IPTV Player</div></div></div>
-<form class="lc" id="lgForm" autocomplete="off" onsubmit="return false">
-<h1>Iniciar sesión</h1>
-<p>Escribe tu usuario y contraseña.</p>
-<div id="srvRow" class="hide"><label for="srv">Servidor (URL y puerto)</label><input id="srv" placeholder="http://servidor:8080" autocapitalize="off" autocomplete="off" inputmode="url"></div>
-<label for="usr">Usuario</label><input id="usr" placeholder="Usuario" autocapitalize="off" autocomplete="off" enterkeyhint="next">
-<label for="pwd">Contraseña</label><div class="pw"><input id="pwd" type="password" placeholder="Contraseña" autocomplete="off" enterkeyhint="go"><button type="button" id="eye" aria-label="Mostrar contraseña"></button></div>
+<div class="lc" id="plBox">
+<h1>Listas de reproducción</h1><p>Toca una lista para entrar o añade una nueva (Xtream o M3U).</p>
+<div id="plGrid"></div>
 <div id="lerr"></div>
-<button type="button" class="btn" id="lgIn">INICIAR SESIÓN</button>
-</form>
-</div></div>
+</div>
+<div class="lc" id="qrbox">
+<h3>📱 Añadir lista desde el móvil</h3>
+<p>Escanea este código con tu teléfono y escribe ahí tus datos. La lista se añade aquí sola.</p>
+<canvas id="qrc"></canvas><p id="qrtxt"></p>
+<p class="devline">ID del dispositivo: <b id="devId2"></b></p>
+</div>
+</div>
+<div id="addDlg" role="dialog" aria-modal="true" aria-label="Añadir lista de reproducción"><div class="dlg">
+<h2>+ Añadir lista de reproducción</h2>
+<div class="dtabs"><button type="button" id="tabX" class="on">Códigos Xtream</button><button type="button" id="tabM">Añadir M3U</button></div>
+<div class="dbody">
+<div class="dmac"><span>ID del dispositivo</span><span><b id="devId"></b> <button type="button" id="devCopy" aria-label="Copiar ID">⧉</button></span></div>
+<label for="plName">Nombre de la lista</label><input id="plName" placeholder="Mi lista" autocapitalize="off" autocomplete="off">
+<div id="paneX">
+<label for="srv">Servidor (URL y puerto)</label><input id="srv" placeholder="http://servidor:8080" autocapitalize="off" autocomplete="off" inputmode="url">
+<label for="usr">Nombre de usuario</label><input id="usr" placeholder="Usuario" autocapitalize="off" autocomplete="off">
+<label for="pwd">Contraseña</label><div class="pw"><input id="pwd" type="password" placeholder="Contraseña" autocomplete="off"><button type="button" id="eye" aria-label="Mostrar contraseña"></button></div>
+</div>
+<div id="paneM" class="hide">
+<label for="plUrl">URL de la lista M3U</label><input id="plUrl" placeholder="http://servidor/lista.m3u" autocapitalize="off" autocomplete="off" inputmode="url">
+</div>
+<div id="dlgErr"></div>
+<div class="dbtns"><button type="button" class="btn" id="lgIn">+ Añadir lista de reproducción</button><button type="button" class="btn g" id="lgCancel">Cancelar</button></div>
+</div></div></div></div>
 <div id="pick"><div class="logo" style="font-size:30px;font-weight:800">YERAL<span class="dash">-</span><span class="pro">Pro</span></div><p style="color:var(--m);margin-top:6px">¿Quién está viendo?</p><div class="pf" id="pfs"></div></div>
 <div id="app">
 <div id="home">
@@ -738,7 +751,7 @@ html body #home #tiles .tile[data-h=live]::after{content:""!important;top:50%!im
 <div id="br" class="hide">
 <div class="brtop"><button class="ib" id="bBack"></button><button class="ib" id="bFav"></button><button class="ib" id="bSea"></button><button class="ib" id="bRel" title="Actualizar contenido" aria-label="Actualizar contenido"></button><button class="ib" id="bEdit"></button><button class="ib" id="bSet" title="Configuración"></button><span class="t" id="brt"></span><span class="sp"></span><span class="cl"></span></div>
 <div class="brb"><div id="cc" tabindex="-1"></div><div id="mid"><input id="se" placeholder="Buscar películas y series…" autocomplete="off"><div id="fastFilters"><select id="ffGenre"><option value="">Todos los géneros</option></select><select id="ffYear"><option value="">Todos los años</option></select><select id="ffLang"><option value="">Todos los idiomas</option></select><select id="ffCat"><option value="">Todas las categorías</option></select></div><div id="fastMeta" aria-live="polite"></div><div id="ls" tabindex="-1"></div></div>
-<div id="rt"><div id="pv"><span id="pvh">Elige un contenido para empezar</span><video id="vid" playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+<div id="rt"><div id="pv"><span id="pvh">Elige un contenido para empezar</span><video id="vid" playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <div id="pvc"><span id="pvSp"></span><div class="ptop"><button id="pvBk" title="Volver" aria-label="Volver"></button><span id="pvT"></span></div>
 <div class="pbot"><input type="range" id="pvB" min="0" max="1000" value="0" aria-label="Posición del video"><div class="pt"><span id="pt1">00:00</span><span id="pt2"></span></div><div class="psr"><button type="button" id="srAsp" aria-label="Relación de aspecto">▣ <span id="srAspL">Normal</span></button><button type="button" id="srMore" aria-label="Más controles">Más</button><button type="button" id="srCfg" aria-label="Configuración del reproductor">⚙</button></div>
 <div class="pm"><button id="pvLc" title="Último canal" aria-label="Volver al último canal"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button><button id="pvPr" title="Canal anterior" aria-label="Canal anterior"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12 18 18V6z"/></svg></button><button id="pvRw" title="Retroceder" aria-label="Retroceder"></button><button id="pvPp" class="big" title="Reproducir o pausar" aria-label="Reproducir o pausar">❚❚</button><button id="pvFw" title="Avanzar" aria-label="Avanzar"></button><button id="pvNx" title="Canal siguiente" aria-label="Canal siguiente"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button></div>
@@ -820,25 +833,52 @@ catch(e){if(e&&e.name==='AbortError')throw new Error('Tiempo de espera agotado a
 finally{clearTimeout(tm)}
 }
 /* ---------- Carga de canales ---------- */
+/* ===== v27: caché local de canales (entrada instantánea) ===== */
+function lcHash(u,p){var h=5381,t=u+'|'+p;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h)}
+function liveCacheSave(srv,u,p,fmts,groups,rows){
+try{localStorage.setItem('pro_lc',JSON.stringify({k:lcHash(u,p),s:srv,t:Date.now(),f:fmts,g:groups,c:rows}))}
+catch(e){try{localStorage.removeItem('pro_lc')}catch(e2){}}
+}
+function liveCacheRead(srv,u,p){
+try{var c=JSON.parse(localStorage.getItem('pro_lc')||'null');
+if(c&&c.k===lcHash(u,p)&&c.s===srv&&Array.isArray(c.c)&&c.c.length&&Array.isArray(c.g)&&Array.isArray(c.f))return c}catch(e){}
+return null}
+function liveCacheBuild(c,u,p){
+return c.c.map(function(r){
+var b=c.s+'/live/'+encodeURIComponent(u)+'/'+encodeURIComponent(p)+'/'+r[3],urls=[];
+if(r[4])urls.push(r[4]);
+c.f.forEach(function(e){var x=b+'.'+e;if(urls.indexOf(x)<0)urls.push(x)});
+return{name:r[0],group:c.g[r[1]]||'Sin categoría',logo:r[2],url:urls[0],urls:urls,sid:r[3]}})
+}
 async function loadXtream(ss){
 var q='?username='+encodeURIComponent(ss.u)+'&password='+encodeURIComponent(ss.p);
-var r=await fetchJsonTimeout(ss.s+'/player_api.php'+q);var d=r;
+/* las 3 consultas salen a la vez (antes iban una tras otra) */
+var pAuth=fetchJsonTimeout(ss.s+'/player_api.php'+q);
+var pCats=fetchJsonTimeout(ss.s+'/player_api.php'+q+'&action=get_live_categories').catch(function(){return null});
+var pLive=fetchJsonTimeout(ss.s+'/player_api.php'+q+'&action=get_live_streams');
+pAuth.catch(function(){});pLive.catch(function(){});
+var d=await pAuth;
 if(!d.user_info||d.user_info.auth==0)throw new Error('Usuario o contraseña incorrectos.');
-var cats={};try{var catData=await fetchJsonTimeout(ss.s+'/player_api.php'+q+'&action=get_live_categories');if(Array.isArray(catData))catData.forEach(function(c){cats[c.category_id]=c.category_name})}catch(e){}
-var ls=await fetchJsonTimeout(ss.s+'/player_api.php'+q+'&action=get_live_streams');
+var cats={};var catData=await pCats;if(Array.isArray(catData))catData.forEach(function(c){cats[c.category_id]=c.category_name});
+var ls=await pLive;
 if(!Array.isArray(ls))throw new Error('El servidor no devolvió una lista válida de canales.');
 var rawAllowed=d.user_info.allowed_output_formats;
 var allowed=(Array.isArray(rawAllowed)?rawAllowed:[]).map(function(x){return String(x).toLowerCase().replace(/^\./,'')});
-return ls.map(function(c){
-var b=ss.s+'/live/'+encodeURIComponent(ss.u)+'/'+encodeURIComponent(ss.p)+'/'+c.stream_id;
-var direct=String(c.direct_source||'').trim();
 var fmts=allowed.length?allowed.filter(function(x){return x==='m3u8'||x==='ts'}):['m3u8','ts'];
 if(!fmts.length)fmts=['m3u8','ts'];
+var __rows=[],__groups=[],__gi={};
+var __out=ls.map(function(c){
+var b=ss.s+'/live/'+encodeURIComponent(ss.u)+'/'+encodeURIComponent(ss.p)+'/'+c.stream_id;
+var direct=String(c.direct_source||'').trim();
 var urls=[];
 if(direct&&/^https?:\/\//i.test(direct))urls.push(direct);
 fmts.forEach(function(ext){var u=b+'.'+ext;if(urls.indexOf(u)<0)urls.push(u)});
-return{name:c.name,group:cats[c.category_id]||'Sin categoría',logo:c.stream_icon||'',url:urls[0],urls:urls,sid:c.stream_id}
+var __g=cats[c.category_id]||'Sin categoría';if(__gi[__g]===undefined){__gi[__g]=__groups.length;__groups.push(__g)}
+__rows.push([c.name,__gi[__g],c.stream_icon||'',c.stream_id,(direct&&urls[0]===direct)?direct:'']);
+return{name:c.name,group:__g,logo:c.stream_icon||'',url:urls[0],urls:urls,sid:c.stream_id}
 })
+try{liveCacheSave(ss.s,ss.u,ss.p,fmts,__groups,__rows)}catch(e){}
+return __out
 }
 function parseM3U(t){
 // Analizador por líneas: evita crear un segundo array enorme con listas de decenas de miles de entradas.
@@ -873,17 +913,30 @@ var h=folders.filter(function(c){return /estreno/i.test(c.name)}),t=folders.filt
 var nw=sp.filter(function(c){return c.id==='__new'}),rs=sp.filter(function(c){return c.id!=='__new'});
 return [{id:'__all',name:'TODO'}].concat(nw,h,rs,t)}
 function prep(l){l.forEach(function(c,i){c.type='live';c._i=i});l.sort(spCmp);return l}
-async function loadXtreamAny(ss){var c=[ss.s].concat(ss.alts||[]),err=null;
-for(var i=0;i<c.length;i++){try{var r=await loadXtream({s:c[i],u:ss.u,p:ss.p});ss.s=c[i];delete ss.alts;return r}catch(e){err=e;if(e&&/incorrectos/.test(e.message||''))throw e}}
-throw err||new Error('No se pudo conectar.')}
-async function enter(ss){
+async function liveRefresh(ss){
+try{
+var l=await loadXtream(ss);
+if(!l||!l.length)return;
+/* solo se reemplaza si el usuario aún no entró a la app; si ya está dentro, queda guardada para la próxima vez */
+if($('app').style.display!=='flex'&&S.sess&&S.sess.u===ss.u&&S.sess.s===ss.s){S.chs=prep(l)}
+}catch(e){
+if(e&&e.message==='Usuario o contraseña incorrectos.'){try{localStorage.removeItem('pro_lc');sv('pro_sess',null)}catch(x){}location.reload()}
+}}
+async function enter(ss,auto){
 msg('Cargando canales…');
 try{
-var l=ss.m3u?parseM3U(await fetchTextTimeout(ss.m3u)):await loadXtreamAny(ss);
-if(!l.length)throw new Error('La lista no tiene canales.');
-S.chs=prep(l);if(!ld(featuredKey(),null))HCH=getFeatured();S.sess=ss;CC={};SC={};CN={};HOME_BG.token++;HOME_BG.running=false;HOME_BG.done=false;sv('pro_sess',ss);try{rememberList(ss)}catch(e){}msg('');show('login',0);pickProfile(0)
-}catch(e){msg(e.message&&e.message.length<90&&!/failed to fetch|networkerror|load failed/i.test(e.message)?e.message:'No se pudo conectar. Revisa tu internet y tus datos.',1)}
+var l,fromCache=false;
+if(ss.m3u){l=parseM3U(await fetchTextTimeout(ss.m3u))}
+else{
+var cc=auto?liveCacheRead(ss.s,ss.u,ss.p):null;
+if(cc){l=liveCacheBuild(cc,ss.u,ss.p);fromCache=true}else l=await loadXtream(ss)
 }
+if(!l.length)throw new Error('La lista no tiene canales.');
+S.chs=prep(l);if(!ld(featuredKey(),null))HCH=getFeatured();S.sess=ss;CC={};SC={};CN={};HOME_BG.token++;HOME_BG.running=false;HOME_BG.done=false;sv('pro_sess',ss);try{rememberList(ss)}catch(e){}msg('');show('login',0);pickProfile(0);
+if(fromCache)liveRefresh(ss)
+}catch(e){msg(e.message&&e.message.length<90?e.message:'No se pudo conectar. Revisa los datos y la conexión.',1)}
+}
+
 var AMC={},AIN={};
 function api(act,extra){var k=act+(extra||''),ok=(act=='get_vod_info'||act=='get_series_info');
 if(ok&&AMC[k])return Promise.resolve(AMC[k]);
@@ -1230,7 +1283,7 @@ clearTimeout(startSrc.t);
 c._src=u;
 var isHls=/\.m3u8(\?|$)/i.test(u),useHls=isHls&&window.Hls&&Hls.isSupported();
 if(useHls){
-var instance=new Hls({lowLatencyMode:false,startFragPrefetch:true,maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:60*1000*1000,backBufferLength:10,maxBufferHole:0.5,nudgeOffset:0.1,nudgeMaxRetry:4,liveSyncDurationCount:2,liveMaxLatencyDurationCount:6,abrEwmaDefaultEstimate:6000000,abrBandWidthFactor:0.9,abrBandWidthUpFactor:0.75,manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:2,fragLoadingTimeOut:12000,fragLoadingMaxRetry:2,levelLoadingTimeOut:10000,levelLoadingMaxRetry:2,enableWorker:true,capLevelToPlayerSize:true});
+var instance=new Hls({lowLatencyMode:false,startFragPrefetch:true,maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:60*1000*1000,backBufferLength:10,maxBufferHole:0.5,nudgeOffset:0.1,nudgeMaxRetry:6,liveSyncDurationCount:2,liveMaxLatencyDurationCount:6,abrEwmaDefaultEstimate:6000000,abrBandWidthFactor:0.9,abrBandWidthUpFactor:0.75,manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:2,fragLoadingTimeOut:12000,fragLoadingMaxRetry:3,fragLoadingRetryDelay:400,levelLoadingTimeOut:8000,levelLoadingMaxRetry:2,enableWorker:true,capLevelToPlayerSize:true});
 hls=instance;
 instance.on(Hls.Events.MANIFEST_PARSED,function(){if(S.cur!==c||seq!==playSeq||hls!==instance)return;fillQuality(instance);vid.play().catch(function(e){playErr(e,c)})});
 instance.on(Hls.Events.LEVEL_SWITCHED,function(){if(hls===instance&&S.cur===c)qualityInfo(instance)});
@@ -1242,7 +1295,7 @@ vid.preload='auto';vid.src=u;try{vid.load()}catch(e){}
 var pr=vid.play();if(pr&&pr.catch)pr.catch(function(e){playErr(e,c)});
 }
 /* Si en 12 s no llegó ni un dato del video, pasa al siguiente formato. */
-startSrc.t=setTimeout(function(){if(S.cur===c&&seq===playSeq&&vid.readyState<1&&!vid.error&&c._alts&&c._alts.length)nextAlt(c,seq,'sin datos')},12000);
+startSrc.t=setTimeout(function(){if(S.cur===c&&seq===playSeq&&vid.readyState<1&&!vid.error&&c._alts&&c._alts.length)nextAlt(c,seq,'sin datos')},10000);
 }
 function play(c){
 pv.classList.toggle('srs',!!(c&&c.sr));pv.classList.remove('more');var sm=$('srMore');if(sm)sm.textContent='Más';
@@ -1387,7 +1440,7 @@ try{var ss=S.sess,l=ss.m3u?parseM3U(await fetchTextTimeout(ss.m3u,30000)):await 
 if(!$('br').classList.contains('hide'))openBr(S.mode,keepCat||null,1);else renderHome()}catch(e){toast((e&&e.message)?'Actualización: '+e.message:'No se pudo actualizar')}finally{reloadBusy=false;try{$('bRel').classList.remove('spin')}catch(e){}}}
 $('gRel').onclick=function(){$('st').classList.add('hide');reload()};
 
-$('gOut').onclick=function(){$('st').classList.add('hide');stopPv();try{localStorage.removeItem('pro_sess')}catch(x){}S.sess=null;S.chs=[];show('app',0);show('pick',0);show('login',1);try{$('pwd').value=''}catch(x){}try{window.yeralFocusLogin&&window.yeralFocusLogin()}catch(x){}};
+$('gOut').onclick=function(){$('st').classList.add('hide');stopPv();try{localStorage.removeItem('pro_sess')}catch(x){}S.sess=null;S.chs=[];show('app',0);show('pick',0);show('login',1);try{renderLists()}catch(x){}};
 $('hOut').style.display='none';$('hRef').onclick=reload;$('bRel').onclick=function(){reload()};
 /* control parental */
 function parUI(){var has=!!ld('pro_pin','');$('parS').textContent=!has?'Crea un PIN para proteger el contenido adulto.':(unlocked?'Contenido adulto: DESBLOQUEADO':'Contenido adulto: BLOQUEADO');$('parOk').textContent=!has?'Guardar PIN':(unlocked?'Bloquear':'Desbloquear');$('parC').style.display=has?'':'none';$('parP').value=''}
@@ -1432,52 +1485,69 @@ function yGS(k){var b=$('gsB');if(b)b.click();setTimeout(function(){var q=$('gsq
 async function loadM3(u){toast('Cargando lista…');try{var l=parseM3U(await fetchTextTimeout(u,30000));if(!l.length)throw 0;S.chs=prep(l);if(!ld(featuredKey(),null))HCH=getFeatured();S.sess={m3u:u};CC={};SC={};CN={};HOME_BG.token++;HOME_BG.running=false;HOME_BG.done=true;sv('pro_sess',S.sess);renderHome();toast('Lista cargada: '+l.length+' canales')}catch(e){toast((e&&e.message)?'Lista: '+e.message:'No se pudo cargar la lista')}}
 $('hRep').onclick=function(){if(!S.rec.length){toast('Aún no hay historial');return}openBr('live','__rec')};
 document.addEventListener('keydown',function(e){if((e.key=='Enter'||e.key==' ')&&e.target.getAttribute&&e.target.getAttribute('role')=='button'){e.preventDefault();e.target.click()}});
-/* ---------- Login (solo usuario y contraseña) ---------- */
-/* Servidor(es) fijo(s): si escribes aquí la dirección, el campo «Servidor» queda oculto y solo se pide usuario y contraseña.
-   Ejemplo: var YERAL_SERVERS=["http://mi-servidor.com:8080"];  (si hay varios, prueba uno tras otro) */
-var YERAL_SERVERS=[];
+/* ---------- Login ---------- */
 var eye=$('eye');eye.innerHTML=ic('eye');
 eye.onclick=function(){var s=$('pwd').type=='password';$('pwd').type=s?'text':'password';eye.innerHTML=ic(s?'eyeoff':'eye');eye.setAttribute('aria-label',s?'Ocultar contraseña':'Mostrar contraseña')};
+['srv','usr','pwd'].forEach(function(i){$(i).addEventListener('keydown',function(e){if(e.key=='Enter')$('lgIn').click()})});
+/* ---------- Listas guardadas y diálogo «Añadir lista» ---------- */
+var curTab='x';
 function lists(){var a=ld('pro_lists',[]);return Array.isArray(a)?a:[]}
-function rememberList(ss){try{sv('pro_lastcred',{s:ss.s||'',u:ss.u||''})}catch(e){}}
-function renderLists(){}
-function closeDlg(){}
-(function(){var last=ld('pro_lastcred',null)||{};
- if(!YERAL_SERVERS.length){$('srvRow').classList.remove('hide');if(last.s)$('srv').value=last.s}
- if(last.u)$('usr').value=last.u})();
-$('lgIn').onclick=function(){
-var u=$('usr').value.trim(),p=$('pwd').value,cands=[],typed=norm($('srv').value.trim());
-if(typed)cands.push(typed);YERAL_SERVERS.forEach(function(x){x=norm(x);if(x&&cands.indexOf(x)<0)cands.push(x)});
-if(!cands.length){$('srvRow').classList.remove('hide');msg('Escribe la dirección del servidor.',1);try{$('srv').focus()}catch(e){}return}
-if(!u||!p){msg('Escribe tu usuario y contraseña.',1);try{(u?$('pwd'):$('usr')).focus()}catch(e){}return}
-enter({s:cands[0],alts:cands.slice(1),u:u,p:p})};
-/* Control remoto del TV en el login: ARRIBA/ABAJO cambian de campo, OK en un campo abre el teclado, OK en el botón entra */
+function listKey(x){return x.m3u?'m:'+x.m3u:'x:'+(x.s||'')+'|'+(x.u||'')}
+function defName(x){if(x.name)return x.name;try{return x.m3u?'M3U '+new URL(x.m3u).hostname:new URL(x.s).hostname}catch(e){return x.m3u?'Lista M3U':'Xtream'}}
+function rememberList(ss){var a=lists(),k=listKey(ss),f=null;a.forEach(function(x){if(listKey(x)==k)f=x});if(!f){f={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)};a.push(f)}var old=f.name;Object.assign(f,ss);f.name=ss.name||old||defName(ss);ss.name=f.name;ss.id=f.id;sv('pro_lists',a);sv('pro_active',f.id);closeDlg();renderLists()}
+function renderLists(){var a=lists(),act=ld('pro_active',''),h=a.map(function(x){return '<div class="pl-tile" role="button" tabindex="0" data-id="'+esc(x.id)+'"><span class="pl-circ">'+(x.m3u?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>':ic('globe'))+'</span>'+(x.id==act?'<span class="pl-ok">✓</span>':'')+'<span class="pl-x" role="button" tabindex="0" data-del="'+esc(x.id)+'" aria-label="Eliminar lista">✕</span><div class="pl-n">'+esc(x.name||defName(x))+'</div><div class="pl-t">'+(x.m3u?'M3U':'Xtream')+'</div></div>'}).join('');
+h+='<div class="pl-tile" role="button" tabindex="0" id="plAdd"><span class="pl-circ pl-plus">+</span><div class="pl-n">Añadir lista</div><div class="pl-t">Xtream o M3U</div></div>';$('plGrid').innerHTML=h}
+function delList(id){if(!confirm('¿Eliminar esta lista de la app?'))return;sv('pro_lists',lists().filter(function(x){return x.id!=id}));if(ld('pro_active','')==id)try{localStorage.removeItem('pro_active')}catch(e){}renderLists()}
+$('plGrid').onclick=function(e){var d=e.target.closest('[data-del]');if(d){e.stopPropagation();delList(d.getAttribute('data-del'));return}if(e.target.closest('#plAdd')){openDlg();return}var t=e.target.closest('[data-id]');if(t){var x=lists().filter(function(y){return y.id==t.getAttribute('data-id')})[0];if(x){msg('Cargando lista…');enter(x)}}};
+function devId(){var v=ld('pro_devid','');if(!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(v)){var b=new Uint8Array(6);try{crypto.getRandomValues(b)}catch(e){for(var i=0;i<6;i++)b[i]=Math.floor(Math.random()*256)}b[0]=(b[0]|2)&254;v=Array.prototype.map.call(b,function(n){return('0'+n.toString(16)).slice(-2)}).join(':').toUpperCase();sv('pro_devid',v)}return v}
+$('devId').textContent=$('devId2').textContent=devId();
+$('devCopy').onclick=function(){var v=devId();try{navigator.clipboard.writeText(v).then(function(){toast('ID copiado')},function(){toast(v)})}catch(e){toast(v)}};
+function setTab(t){curTab=t;$('tabX').classList.toggle('on',t=='x');$('tabM').classList.toggle('on',t=='m');$('paneX').classList.toggle('hide',t!='x');$('paneM').classList.toggle('hide',t!='m');msg('')}
+function openDlg(t){['plName','srv','usr','pwd','plUrl'].forEach(function(k){$(k).value=''});setTab(t||'x');$('addDlg').classList.add('open');setTimeout(function(){try{$('plName').focus()}catch(e){}},60)}
+function closeDlg(){$('addDlg').classList.remove('open')}
+$('tabX').onclick=function(){setTab('x')};$('tabM').onclick=function(){setTab('m')};
+$('lgCancel').onclick=closeDlg;
+document.addEventListener('keydown',function(e){if(e.key=='Escape'&&$('addDlg').classList.contains('open')){e.preventDefault();closeDlg()}});
+renderLists();
+/* ---------- Login ---------- */
+$('lgIn').onclick=function(){var n=$('plName').value.trim();
+if(curTab=='m'){var raw=$('plUrl').value.trim();if(!raw){msg('Pega la dirección de tu lista M3U.',1);return}var m=norm(raw);if(!m){msg('La dirección de la lista no es válida.',1);return}enter({m3u:m,name:n});return}
+var s=$('srv').value.trim(),u=$('usr').value.trim(),p=$('pwd').value;if(!s||!u||!p){msg('Escribe el servidor, usuario y contraseña.',1);return}s=norm(s);if(!s){msg('La dirección del servidor no es válida.',1);return}enter({s:s,u:u,p:p,name:n})};
+/* ---------- QR para entrar desde el móvil (igual que YERAL) ---------- */
 (function(){
-var lg=$('login');
-function order(){return [$('srv'),$('usr'),$('pwd'),$('eye'),$('lgIn')].filter(function(x){return x&&x.offsetParent!==null})}
-function openKb(el){try{el.focus();el.click()}catch(e){}}
-function go(el,d){var o=order(),i=o.indexOf(el);if(i<0)return false;var n=o[Math.max(0,Math.min(o.length-1,i+d))];if(n&&n!==el){try{n.focus()}catch(e){}}return true}
-lg.addEventListener('keydown',function(e){
-var t=e.target,k=e.key,c=e.keyCode,ok=k==='Enter'||c===13||c===23,inp=t&&t.tagName==='INPUT';
-if(k==='ArrowDown'||c===40){if(go(t,1)){e.preventDefault();e.stopPropagation()}return}
-if(k==='ArrowUp'||c===38){if(go(t,-1)){e.preventDefault();e.stopPropagation()}return}
-if((k==='ArrowRight'||c===39)&&t===$('pwd')&&(t.selectionStart===t.value.length||t.value==='')){e.preventDefault();e.stopPropagation();$('eye').focus();return}
-if((k==='ArrowLeft'||c===37)&&t===$('eye')){e.preventDefault();e.stopPropagation();$('pwd').focus();return}
-if(ok&&inp){e.preventDefault();e.stopPropagation();
- if(t===$('pwd')&&t.value){$('lgIn').click()}
- else if(t===$('usr')&&t.value){openKb($('pwd'))}
- else if(t===$('srv')&&t.value){openKb($('usr'))}
- else openKb(t)}
-},true);
-/* al abrir el login (y al cerrar sesión) el foco cae en el primer campo vacío */
-function shown(){return lg.style.display!=='none'&&lg.getClientRects().length>0}
-function focusFirst(){if(!shown())return;if($('intro'))return;var a=document.activeElement;if(a&&lg.contains(a)&&a!==document.body)return;var t=(!$('srvRow').classList.contains('hide')&&!$('srv').value)?$('srv'):(!$('usr').value?$('usr'):$('pwd'));try{t.focus({preventScroll:true})}catch(x){}}
-var tries=0,iv=setInterval(function(){if(++tries>40||(document.activeElement&&lg.contains(document.activeElement)&&document.activeElement!==lg)){clearInterval(iv);return}focusFirst()},400);
-document.addEventListener('keydown',function(){if(shown()&&(!document.activeElement||document.activeElement===document.body))focusFirst()},true);
-window.yeralFocusLogin=function(){setTimeout(focusFirst,120)};
+var BASE=(/^https?:/.test(location.protocol)&&location.hostname!='localhost'?location.origin+location.pathname:'https://glystv.github.io/yeral-Pro/'),peer=null;
+var PAIR=new URLSearchParams(location.search).get('pair');
+if(PAIR){/* ---- modo móvil: envía los datos a la TV ---- */
+function ld3(u,t,cb){if(t()){cb(1);return}var q=document.createElement('script');q.src=u;q.onload=function(){cb(t())};q.onerror=function(){cb(0)};document.head.appendChild(q)}
+document.documentElement.classList.add('pairmode');$('lgIn').textContent='Enviar a la TV';$('lgCancel').style.display='none';openDlg();msg('Escribe tus datos y se enviarán a la TV.');
+$('lgIn').onclick=function(ev){ev.stopImmediatePropagation();var d=curTab=='m'?{m3u:norm($('plUrl').value.trim()),n:$('plName').value.trim()}:{s:norm($('srv').value.trim()),u:$('usr').value.trim(),p:$('pwd').value,n:$('plName').value.trim()};if(curTab=='m'?!d.m3u:(!d.s||!d.u||!d.p)){msg(curTab=='m'?'Escribe una dirección M3U válida.':'Escribe el servidor, usuario y contraseña.',1);return}
+msg('Conectando con la TV…');
+ld3('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',function(){return !!(window.Peer||(window.peerjs&&window.peerjs.Peer))},function(ok){
+if(!ok){msg('No se pudo cargar el servicio de emparejamiento.',1);return}
+var P=window.Peer||window.peerjs.Peer,me=new P(),done=0;
+var to=setTimeout(function(){if(!done)msg('No se pudo conectar con la TV. Genera un QR nuevo y vuelve a escanear.',1)},15000);
+me.on('error',function(){if(!done)msg('Error de conexión. Genera un QR nuevo en la TV.',1)});
+me.on('open',function(){var cn=me.connect(PAIR,{reliable:true});
+cn.on('open',function(){cn.send(JSON.stringify(d))});
+cn.on('data',function(x){if(x&&x.t=='ack'){done=1;clearTimeout(to);msg('✅ Listo. Ya puedes mirar la TV.')}});
+cn.on('error',function(){if(!done)msg('No se pudo conectar con la TV.',1)})})})};
+return}
+function ld2(u,t,cb){if(t()){cb(1);return}var loc=/qrcode/.test(u)?'qrcode.js':'peerjs.min.js',urls=[loc,u];(function nx(){var x=urls.shift();if(!x){cb(0);return}var s=document.createElement('script');s.src=x;s.onload=function(){t()?cb(1):nx()};s.onerror=function(){nx()};document.head.appendChild(s)})()}
+function txt(t){$('qrtxt').textContent=t}
+function draw2(text){var cv=$('qrc'),q=qrcode(0,'M');q.addData(text);q.make();var n=q.getModuleCount(),pad=4,px=6,sz=(n+pad*2)*px;cv.width=cv.height=sz;var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.fillStyle='#000';for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+pad)*px,(r+pad)*px,px,px)}
+if(!window.YERAL_SHOW_QR)return; /* QR desactivado: la TV se maneja con el control remoto */
+txt('Preparando código QR…');
+ld2('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',function(){return typeof window.qrcode=='function'},function(a){
+ld2('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',function(){return !!(window.Peer||(window.peerjs&&window.peerjs.Peer))},function(b){
+if(!a||!b){txt('No se pudo cargar el QR. Usa el formulario.');return}
+var P=window.Peer||window.peerjs.Peer,id='yeral-'+Math.random().toString(36).slice(2,12).toUpperCase();
+peer=new P(id);peer.on('open',function(pid){draw2(BASE+'?pair='+encodeURIComponent(pid));txt('Escanea el código QR con tu teléfono')});
+peer.on('connection',function(cn){cn.on('data',function(d){try{if(typeof d=='string')d=JSON.parse(d);if(!d)return;if(d.m3u){setTab('m');$('plUrl').value=d.m3u}else if(d.s&&d.u&&d.p){setTab('x');$('srv').value=d.s;$('usr').value=d.u;$('pwd').value=d.p}else return;$('plName').value=d.n||'';try{cn.send({t:'ack'})}catch(x){}txt('Datos recibidos. Iniciando sesión…');$('lgIn').click()}catch(x){}})});
+peer.on('error',function(){txt('Sin conexión con el servicio del QR.')})
+})})
 })();
 /* ---------- Inicio ---------- */
-(function(){if(new URLSearchParams(location.search).get('pair'))return;var s=S.sess;if(s){$('srv').value=s.s||'';$('usr').value=s.u||'';if(s.m3u||s.s)enter(s)}})();
+(function(){if(new URLSearchParams(location.search).get('pair'))return;var s=S.sess;if(s){$('srv').value=s.s||'';$('usr').value=s.u||'';if(s.m3u||s.s)enter(s,true)}})();
 
 (function(){function d(){var t=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});[].forEach.call(document.querySelectorAll('.cl'),function(e){e.setAttribute('data-d',t)})}d();setInterval(d,60000)})();
 
