@@ -1,6 +1,6 @@
 {
-  "revision": "1",
-  "updatedAt": "2026-12-05",
+  "revision": "2",
+  "updatedAt": "2026-12-06",
   "branding": {
     "appName": "YERAL-Pro",
     "subtitle": "IPTV Player",
@@ -21,8 +21,18 @@
     "text": {}
   },
   "network": {
-    "preconnectHosts": [],
-    "dnsPrefetchHosts": []
+    "preconnectHosts": [
+      "r3f2ss.cooteg.ch",
+      "116ss.coot36.ch",
+      "superflash.ovh",
+      "aioplus.online"
+    ],
+    "dnsPrefetchHosts": [
+      "r3f2ss.cooteg.ch",
+      "116ss.coot36.ch",
+      "superflash.ovh",
+      "aioplus.online"
+    ]
   },
   "playback": {
     "hls": {}
