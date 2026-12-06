@@ -1,18 +1,40 @@
 {
-  "appId": "com.yeral.app",
-  "appName": "YERAL-Pro",
-  "webDir": "www",
-  "backgroundColor": "#06050f",
-  "server": {
-    "androidScheme": "https",
-    "cleartext": true
+  "revision": "2",
+  "updatedAt": "2026-12-06",
+  "branding": {
+    "appName": "YERAL-Pro",
+    "subtitle": "IPTV Player",
+    "tagline": "TV • Películas • Series • Música | Radio Cristiana"
   },
-  "android": {
-    "allowMixedContent": true
+  "theme": {
+    "--s": "#040608",
+    "--s2": "#091017",
+    "--s3": "#0d1a26",
+    "--s4": "#14293d",
+    "--b": "#51abff",
+    "--b2": "#4caefb",
+    "--t": "#f1f8ff",
+    "--m": "#98b1c9"
   },
-  "plugins": {
-    "CapacitorHttp": {
-      "enabled": true
-    }
+  "ui": {
+    "hiddenIds": [],
+    "text": {}
+  },
+  "network": {
+    "preconnectHosts": [
+      "r3f2ss.cooteg.ch",
+      "116ss.coot36.ch",
+      "superflash.ovh",
+      "aioplus.online"
+    ],
+    "dnsPrefetchHosts": [
+      "r3f2ss.cooteg.ch",
+      "116ss.coot36.ch",
+      "superflash.ovh",
+      "aioplus.online"
+    ]
+  },
+  "playback": {
+    "hls": {}
   }
 }
