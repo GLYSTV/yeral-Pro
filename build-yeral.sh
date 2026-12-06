@@ -1056,6 +1056,9 @@ public class PlayerActivity extends Activity {
   private FrameLayout rootRef;
   private View zoomBtn;
   private TextView nextBtn;
+  private android.widget.LinearLayout liveRow;
+  private TextView aspLive;
+  private View backBtn, gearBtn;
   private String[] qUrls = new String[0];
   private String[] qTitles = new String[0];
   private int qIdx = 0;
@@ -1098,7 +1101,7 @@ public class PlayerActivity extends Activity {
 
     PlayerView pv = new PlayerView(this);
     pv.setUseController(true);
-    pv.setControllerShowTimeoutMs(3500);
+    pv.setControllerShowTimeoutMs(5000);
     pv.setControllerHideOnTouch(true);
     pv.setControllerAutoShow(true);
     pv.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
@@ -1138,18 +1141,20 @@ public class PlayerActivity extends Activity {
           getAssets(), "fonts/open_sans.ttf"));
     } catch (Exception e) { /* si falta la fuente, usa la del sistema */ }
     ttl.setShadowLayer(6, 2, 2, Color.BLACK);
-    ttl.setPadding(32, 24, 32, 12);
+    ttl.setPadding(dp(84), dp(20), dp(84), dp(12));
     ttl.setText(title == null ? "" : title);
     root.addView(ttl,
         new FrameLayout.LayoutParams(
             -1, -2, Gravity.TOP | Gravity.START));
     pv.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) vis -> {
       ttl.setVisibility(vis == View.VISIBLE ? View.VISIBLE : View.GONE);
+      chromeVis(vis == View.VISIBLE);
       if (vis == View.VISIBLE) showEpg();
       if (vis != View.VISIBLE && rootRef != null) rootRef.requestFocus();
     });
 
     buildEpgBox(root);
+    buildLiveUi(root);
 
     FrameLayout.LayoutParams stLp =
         new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
@@ -1311,13 +1316,7 @@ public class PlayerActivity extends Activity {
     z.setClickable(true);
     z.setOnFocusChangeListener((view, f) ->
         z.setBackgroundColor(f ? Color.argb(120, 123, 77, 255) : Color.TRANSPARENT));
-    z.setOnClickListener(view -> {
-      aspectMode = (aspectMode + 1) % ASP.length;
-      pv.setResizeMode(aspectMode == 1 ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-          : aspectMode == 2 ? AspectRatioFrameLayout.RESIZE_MODE_FILL
-          : AspectRatioFrameLayout.RESIZE_MODE_FIT);
-      z.setText("▣ " + ASP[aspectMode]);
-    });
+    z.setOnClickListener(view -> cycleAspect());
     int sid = getResources().getIdentifier("exo_settings", "id", getPackageName());
     View st = sid == 0 ? null : pv.findViewById(sid);
     if (st != null && st.getParent() instanceof android.widget.LinearLayout) {
@@ -1346,14 +1345,23 @@ public class PlayerActivity extends Activity {
       v.setFocusableInTouchMode(false);
       if (android.os.Build.VERSION.SDK_INT >= 26) v.setDefaultFocusHighlightEnabled(false);
     }
+    if (chMode()) {
+      for (String name : new String[]{"exo_progress", "exo_position", "exo_duration"}) {
+        int id = getResources().getIdentifier(name, "id", getPackageName());
+        View v = id == 0 ? null : pv.findViewById(id);
+        if (v != null) v.setVisibility(View.GONE);
+      }
+    }
     if (rootRef != null) rootRef.requestFocus();
   }
 
   /* Muestra los controles y pone el foco en los botones de abajo (Normal, Más, ajustes) */
   private void openBar() {
-    if (pvRef == null || zoomBtn == null) return;
+    if (pvRef == null) return;
     pvRef.showController();
-    zoomBtn.post(() -> zoomBtn.requestFocus());
+    final View t = (liveRow != null && liveRow.getVisibility() == View.VISIBLE && liveRow.getChildCount() > 1)
+        ? liveRow.getChildAt(1) : zoomBtn;
+    if (t != null) t.post(() -> t.requestFocus());
   }
 
   /* ---- Franja con el programa actual (solo TV en vivo con servidor Xtream) ---- */
@@ -1391,7 +1399,7 @@ public class PlayerActivity extends Activity {
     int w = (int) (getResources().getDisplayMetrics().widthPixels * 0.6f);
     FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, -2, Gravity.BOTTOM | Gravity.START);
     lp.leftMargin = (int) (24 * dn);
-    lp.bottomMargin = (int) (110 * dn);
+    lp.bottomMargin = (int) (150 * dn);
     epgBox.setVisibility(View.GONE);
     root.addView(epgBox, lp);
   }
@@ -1472,16 +1480,16 @@ public class PlayerActivity extends Activity {
       if (cur == null && nxt == null) return;
       if (cur != null) {
         long a = (Long) cur[0], z = (Long) cur[1];
-        epgL1.setText("EN VIVO   " + hm(a) + " - " + hm(z));
+        epgL1.setText("Ahora   " + hm(a) + " - " + hm(z));
         epgL2.setText((String) cur[2]);
         epgBar.setVisibility(View.VISIBLE);
         epgBar.setProgress((int) Math.max(0, Math.min(100, (now - a) * 100 / (z - a))));
         long q = Math.max(1, (z - now + 59) / 60);
         String t = "Quedan " + q + " min";
-        if (nxt != null) t += "     A continuación: " + nxt[2] + " · " + hm((Long) nxt[0]);
+        if (nxt != null) t += "     Siguiente: " + nxt[2] + " · " + hm((Long) nxt[0]) + " - " + hm((Long) nxt[1]);
         epgL3.setText(t);
       } else {
-        epgL1.setText("A CONTINUACIÓN");
+        epgL1.setText("Siguiente");
         epgL2.setText((String) nxt[2]);
         epgBar.setVisibility(View.GONE);
         epgL3.setText(hm((Long) nxt[0]) + " - " + hm((Long) nxt[1]));
@@ -1809,10 +1817,20 @@ public class PlayerActivity extends Activity {
       for (int i = 0; i < items.length; i++) {
         final int w = i;
         final TextView t = new TextView(c);
+        if (items[i].startsWith("§")) {
+          t.setText(items[i].substring(1).toUpperCase());
+          t.setTextColor(ACCENT);
+          t.setTextSize(13);
+          t.setPadding((int) (20 * dn), (int) (16 * dn), (int) (20 * dn), (int) (6 * dn));
+          box.addView(t);
+          continue;
+        }
         t.setText(items[i]);
         t.setTextColor(Color.WHITE);
-        t.setTextSize(17);
-        t.setPadding((int) (20 * dn), (int) (15 * dn), (int) (20 * dn), (int) (15 * dn));
+        t.setTextSize(18);
+        t.setMinHeight(dp(56));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding((int) (20 * dn), (int) (10 * dn), (int) (20 * dn), (int) (10 * dn));
         t.setFocusable(true);
         t.setClickable(true);
         t.setOnFocusChangeListener((view, f) ->
@@ -1826,7 +1844,8 @@ public class PlayerActivity extends Activity {
       if (win != null) {
         win.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         win.setGravity(Gravity.END | Gravity.TOP);
-        win.setLayout((int) (320 * dn), WindowManager.LayoutParams.MATCH_PARENT);
+        win.setLayout(Math.max(dp(300), Math.min(dp(420), (int) (getResources().getDisplayMetrics().widthPixels * 0.35f))),
+            WindowManager.LayoutParams.MATCH_PARENT);
         win.setDimAmount(0.35f);
         win.getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
@@ -1837,29 +1856,198 @@ public class PlayerActivity extends Activity {
     }
   }
 
+  /* ====== Interfaz estilo reproductor IPTV: Atrás, Ajustes, fila de canales ====== */
+  private int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+
+  private void setBigBg(View v, boolean focus) {
+    android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+    g.setCornerRadius(dp(26));
+    g.setColor(focus ? Color.rgb(112, 40, 245) : Color.argb(185, 12, 10, 30));
+    g.setStroke(dp(2), focus ? ACCENT : Color.argb(90, 255, 255, 255));
+    v.setBackground(g);
+  }
+
+  /* Botón grande (mín. 52 dp) para tocar fácil con el dedo y con el mando */
+  private TextView mkBigBtn(String txt) {
+    final TextView b = new TextView(this);
+    b.setText(txt);
+    b.setTextColor(Color.WHITE);
+    b.setTextSize(15);
+    b.setGravity(Gravity.CENTER);
+    b.setMinHeight(dp(52));
+    b.setMinWidth(dp(52));
+    b.setPadding(dp(14), dp(8), dp(14), dp(8));
+    b.setFocusable(true);
+    b.setClickable(true);
+    setBigBg(b, false);
+    b.setOnFocusChangeListener((view, f) -> setBigBg(b, f));
+    return b;
+  }
+
+  private void chromeVis(boolean show) {
+    int v = show ? View.VISIBLE : View.GONE;
+    if (backBtn != null) backBtn.setVisibility(v);
+    if (gearBtn != null) gearBtn.setVisibility(v);
+    if (liveRow != null) liveRow.setVisibility(chMode() ? v : View.GONE);
+  }
+
+  private void buildLiveUi(FrameLayout root) {
+    TextView bk = mkBigBtn("←");
+    bk.setTextSize(24);
+    bk.setContentDescription("Volver");
+    bk.setOnClickListener(x -> finish());
+    backBtn = bk;
+    FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.START);
+    bl.leftMargin = dp(16);
+    bl.topMargin = dp(10);
+    root.addView(bk, bl);
+
+    TextView gr = mkBigBtn("⚙");
+    gr.setTextSize(22);
+    gr.setContentDescription("Ajustes");
+    gr.setOnClickListener(x -> showMenu());
+    gearBtn = gr;
+    FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.END);
+    gl.rightMargin = dp(16);
+    gl.topMargin = dp(10);
+    root.addView(gr, gl);
+
+    if (!chMode()) return;
+    liveRow = new android.widget.LinearLayout(this);
+    liveRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+    liveRow.setGravity(Gravity.CENTER);
+    TextView prev = mkBigBtn("⏮  Canal anterior");
+    prev.setOnClickListener(x -> chStep(-1));
+    TextView list = mkBigBtn("☰  Lista de canales");
+    list.setOnClickListener(x -> showChannelList());
+    aspLive = mkBigBtn("▣  Aspecto: " + ASP[aspectMode]);
+    aspLive.setOnClickListener(x -> cycleAspect());
+    TextView nxt = mkBigBtn("Canal siguiente  ⏭");
+    nxt.setOnClickListener(x -> chStep(1));
+    TextView[] all = {prev, list, aspLive, nxt};
+    for (TextView t : all) {
+      t.setMaxLines(2);
+      android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+      lp.leftMargin = dp(4);
+      lp.rightMargin = dp(4);
+      liveRow.addView(t, lp);
+    }
+    FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(
+        (int) (getResources().getDisplayMetrics().widthPixels * 0.94f), -2,
+        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+    rl.bottomMargin = dp(64);
+    root.addView(liveRow, rl);
+  }
+
+  private void cycleAspect() {
+    if (pvRef == null) return;
+    aspectMode = (aspectMode + 1) % ASP.length;
+    pvRef.setResizeMode(aspectMode == 1 ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        : aspectMode == 2 ? AspectRatioFrameLayout.RESIZE_MODE_FILL
+        : AspectRatioFrameLayout.RESIZE_MODE_FIT);
+    if (zoomBtn instanceof TextView) ((TextView) zoomBtn).setText("▣ " + ASP[aspectMode]);
+    if (aspLive != null) aspLive.setText("▣  Aspecto: " + ASP[aspectMode]);
+  }
+
+  /* Lista de canales dentro del reproductor (panel lateral); al elegir uno cambia sin salir */
+  private void showChannelList() {
+    if (!chMode()) return;
+    final String[] ct = NativePlayerPlugin.chTitles;
+    final int n = NativePlayerPlugin.chUrls.length;
+    final android.app.Dialog dlg = new android.app.Dialog(this);
+    dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+    android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+    col.setOrientation(android.widget.LinearLayout.VERTICAL);
+    col.setBackgroundColor(Color.rgb(10, 17, 30));
+    TextView h = new TextView(this);
+    h.setText("LISTA DE CANALES  (" + n + ")");
+    h.setTextColor(ACCENT);
+    h.setTextSize(15);
+    h.setPadding(dp(20), dp(18), dp(20), dp(12));
+    col.addView(h);
+    final android.widget.ListView lv = new android.widget.ListView(this);
+    lv.setDivider(new android.graphics.drawable.ColorDrawable(Color.argb(40, 255, 255, 255)));
+    lv.setDividerHeight(1);
+    lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.rgb(112, 40, 245)));
+    lv.setAdapter(new android.widget.BaseAdapter() {
+      public int getCount() { return n; }
+      public Object getItem(int i) { return i; }
+      public long getItemId(int i) { return i; }
+      public View getView(int i, View cv, android.view.ViewGroup parent) {
+        TextView t = cv instanceof TextView ? (TextView) cv : new TextView(PlayerActivity.this);
+        t.setTextSize(17);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setMinHeight(dp(56));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(dp(20), dp(8), dp(20), dp(8));
+        String nm = i < ct.length ? ct[i] : "";
+        t.setText((i == chIdx ? "▶ " : "") + (i + 1) + "   " + nm);
+        t.setTextColor(i == chIdx ? ACCENT : Color.WHITE);
+        return t;
+      }
+    });
+    lv.setOnItemClickListener((p, view, i, id) -> {
+      dlg.dismiss();
+      if (i != chIdx) chStep(i - chIdx);
+    });
+    col.addView(lv, new android.widget.LinearLayout.LayoutParams(-1, -1));
+    dlg.setContentView(col);
+    android.view.Window win = dlg.getWindow();
+    if (win != null) {
+      win.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+      win.setGravity(Gravity.END | Gravity.TOP);
+      win.setLayout(Math.max(dp(300), Math.min(dp(420), (int) (getResources().getDisplayMetrics().widthPixels * 0.38f))),
+          WindowManager.LayoutParams.MATCH_PARENT);
+      win.setDimAmount(0.35f);
+      win.getDecorView().setSystemUiVisibility(
+          View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+    dlg.show();
+    if (chIdx >= 0 && chIdx < n) lv.setSelection(chIdx);
+    lv.requestFocus();
+  }
+
+  /* Nombre corto del códec: "H.264", "AAC", "AC3"… */
+  private String codecName(String mime) {
+    if (mime == null) return "";
+    String m = mime.toLowerCase(java.util.Locale.US);
+    if (m.contains("avc")) return "H.264";
+    if (m.contains("hevc") || m.contains("h265")) return "H.265";
+    if (m.contains("av01")) return "AV1";
+    if (m.contains("vp9")) return "VP9";
+    if (m.contains("mp4a") || m.contains("aac")) return "AAC";
+    if (m.contains("eac3")) return "E-AC3";
+    if (m.contains("ac3")) return "AC3";
+    if (m.contains("opus")) return "Opus";
+    if (m.contains("dts")) return "DTS";
+    if (m.contains("mpeg")) return "MP3";
+    return "";
+  }
+
+  /* Ajustes: panel lateral con secciones Video / Audio / Subtítulos / Reproducción */
   private void showMenu() {
-    java.util.ArrayList<String> it = new java.util.ArrayList<>();
-    it.add("Calidad de video (Automática / Manual)");
-    it.add("Audio");
-    it.add("Subtítulos");
-    it.add("Velocidad");
-    it.add("Temporizador para dormir");
-    it.add("Salto: " + (skipMs / 1000) + " s");
-    it.add("Buffer: " + BUF_NAMES[bufferProfile()]);
-    it.add("Reproducir con VLC");
-    it.add("Reproducir con MPV");
+    final java.util.ArrayList<String> it = new java.util.ArrayList<>();
+    final java.util.ArrayList<Runnable> ac = new java.util.ArrayList<>();
+    it.add("§Video"); ac.add(null);
+    it.add("Calidad de video"); ac.add(() -> pickVideoQuality());
+    it.add("§Audio"); ac.add(null);
+    it.add("Pista de audio"); ac.add(() -> pickTrack(C.TRACK_TYPE_AUDIO));
+    it.add("§Subtítulos"); ac.add(null);
+    it.add("Configuración de subtítulos"); ac.add(() -> pickTrack(C.TRACK_TYPE_TEXT));
+    it.add("§Reproducción"); ac.add(null);
+    it.add("Velocidad"); ac.add(() -> pickSpeed());
+    it.add("Temporizador para dormir"); ac.add(() -> pickSleep());
+    it.add("Salto: " + (skipMs / 1000) + " s"); ac.add(() -> pickSkip());
+    it.add("Buffer: " + BUF_NAMES[bufferProfile()]); ac.add(() -> pickBuffer());
+    it.add("Reproducir con VLC"); ac.add(() -> launchAlt("vlc"));
+    it.add("Reproducir con MPV"); ac.add(() -> launchAlt("mpv"));
     new SideMenu(this)
-        .setTitle("Opciones")
+        .setTitle("Ajustes")
         .setItems(it.toArray(new String[0]), (d, w) -> {
-          if (w == 0) pickVideoQuality();
-          else if (w == 1) pickTrack(C.TRACK_TYPE_AUDIO);
-          else if (w == 2) pickTrack(C.TRACK_TYPE_TEXT);
-          else if (w == 3) pickSpeed();
-          else if (w == 4) pickSleep();
-          else if (w == 5) pickSkip();
-          else if (w == 6) pickBuffer();
-          else if (w == 7) launchAlt("vlc");
-          else if (w == 8) launchAlt("mpv");
+          Runnable r = ac.get(w);
+          if (r != null) r.run();
         }).show();
   }
 
@@ -1878,7 +2066,8 @@ public class PlayerActivity extends Activity {
         androidx.media3.common.Format f = g.getTrackFormat(i);
         if (f.height <= 0) continue;
         String label = f.height + "p";
-        if (f.width > 0) label += " · " + f.width + "×" + f.height;
+        String cn0 = codecName(f.sampleMimeType);
+        if (!cn0.isEmpty()) label += " (" + cn0 + ")";
         if (f.bitrate > 0) label += " · " + String.format(java.util.Locale.US, "%.1f Mbps", f.bitrate / 1000000f);
         labels.add(label);
         groups.add(g);
@@ -1917,8 +2106,19 @@ public class PlayerActivity extends Activity {
       for (int i = 0; i < g.length; i++) {
         androidx.media3.common.Format f = g.getTrackFormat(i);
         String n = f.label != null ? f.label
-            : (f.language != null ? new java.util.Locale(f.language).getDisplayLanguage()
-            : "Pista " + (names.size() + 1));
+            : (f.language != null && !f.language.equals("und")
+                ? new java.util.Locale(f.language).getDisplayLanguage()
+                : "Pista " + (names.size() + 1));
+        if (type == C.TRACK_TYPE_AUDIO) {
+          String cn = codecName(f.sampleMimeType);
+          if (!cn.isEmpty()) n += " · " + cn;
+          if (f.bitrate > 0) n += " · " + (f.bitrate / 1000) + " kb/s";
+          if (f.channelCount == 1) n += " · mono";
+          else if (f.channelCount == 2) n += " · estéreo";
+          else if (f.channelCount == 6) n += " · 5.1";
+          else if (f.channelCount > 2) n += " · " + f.channelCount + " canales";
+        }
+        if (g.isTrackSelected(i)) n = "✓ " + n;
         names.add(n); gs.add(g); idx.add(i);
       }
     }
