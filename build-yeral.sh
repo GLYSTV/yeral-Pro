@@ -1557,6 +1557,17 @@ public class PlayerActivity extends Activity {
   public boolean dispatchKeyEvent(android.view.KeyEvent e) {
     int k = e.getKeyCode();
     boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+    if (multiOn) {
+      if (k == android.view.KeyEvent.KEYCODE_BACK) {
+        if (down && e.getRepeatCount() == 0) { swallowBackUp = true; exitMulti(); }
+        return true;
+      }
+      return super.dispatchKeyEvent(e);
+    }
+    if (swallowBackUp && k == android.view.KeyEvent.KEYCODE_BACK) {
+      if (!down) swallowBackUp = false;
+      return true;
+    }
     View f = getCurrentFocus();
     boolean inBar = f != null && f != rootRef && f != pvRef;
     boolean handled = true;
@@ -1885,6 +1896,7 @@ public class PlayerActivity extends Activity {
   }
 
   private void chromeVis(boolean show) {
+    if (multiOn) show = false;
     int v = show ? View.VISIBLE : View.GONE;
     if (backBtn != null) backBtn.setVisibility(v);
     if (gearBtn != null) gearBtn.setVisibility(v);
@@ -1922,9 +1934,11 @@ public class PlayerActivity extends Activity {
     list.setOnClickListener(x -> showChannelList());
     aspLive = mkBigBtn("▣  Aspecto: " + ASP[aspectMode]);
     aspLive.setOnClickListener(x -> cycleAspect());
+    TextView multi = mkBigBtn("▦  Pantalla múltiple");
+    multi.setOnClickListener(x -> askMulti());
     TextView nxt = mkBigBtn("Canal siguiente  ⏭");
     nxt.setOnClickListener(x -> chStep(1));
-    TextView[] all = {prev, list, aspLive, nxt};
+    TextView[] all = {prev, list, aspLive, multi, nxt};
     for (TextView t : all) {
       t.setMaxLines(2);
       android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
@@ -2049,6 +2063,178 @@ public class PlayerActivity extends Activity {
           Runnable r = ac.get(w);
           if (r != null) r.run();
         }).show();
+  }
+
+  /* ====== Pantalla múltiple: 2 o 4 canales a la vez (el audio sigue al recuadro marcado) ====== */
+  private boolean multiOn = false, swallowBackUp = false;
+  private View multiRoot;
+  private PlayerView multiMainView;
+  private int multiAudio = 0;
+  private final java.util.ArrayList<ExoPlayer> multiPlayers = new java.util.ArrayList<>();
+  private final java.util.ArrayList<FrameLayout> multiCells = new java.util.ArrayList<>();
+
+  private void askMulti() {
+    if (!chMode() || multiOn) return;
+    new SideMenu(this).setTitle("Pantalla múltiple")
+        .setItems(new String[]{"2 canales (usa 2 conexiones)", "4 canales (usa 4 conexiones)"},
+            (d, w) -> startMulti(w == 0 ? 2 : 4))
+        .show();
+  }
+
+  private void startMulti(final int n) {
+    if (multiOn || rootRef == null || pvRef == null || player == null || !chMode()) return;
+    final String[] cu = NativePlayerPlugin.chUrls;
+    final String[] ct = NativePlayerPlugin.chTitles;
+    multiOn = true;
+    multiAudio = 0;
+    uiH.removeCallbacks(epgHide);
+    if (epgBox != null) epgBox.setVisibility(View.GONE);
+    chromeVis(false);
+    pvRef.setUseController(false);
+    android.widget.LinearLayout grid = new android.widget.LinearLayout(this);
+    grid.setOrientation(android.widget.LinearLayout.VERTICAL);
+    int rows = n >= 4 ? 2 : 1;
+    int c = 0;
+    for (int r = 0; r < rows; r++) {
+      android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+      row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+      for (int k = 0; k < 2; k++, c++) {
+        final int cell = c;
+        final int idx = (chIdx + c) % cu.length;
+        final FrameLayout fl = new FrameLayout(this);
+        fl.setFocusable(true);
+        fl.setClickable(true);
+        fl.setPadding(dp(3), dp(3), dp(3), dp(3));
+        PlayerView v = new PlayerView(this);
+        v.setUseController(false);
+        v.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
+        fl.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        TextView lb = new TextView(this);
+        lb.setText((idx + 1) + "  " + (idx < ct.length ? ct[idx] : ""));
+        lb.setTextColor(Color.WHITE);
+        lb.setTextSize(13);
+        lb.setSingleLine(true);
+        lb.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        lb.setShadowLayer(5, 2, 2, Color.BLACK);
+        lb.setPadding(dp(10), dp(6), dp(10), dp(6));
+        fl.addView(lb, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
+        final TextView er = new TextView(this);
+        er.setText("Sin señal");
+        er.setTextColor(Color.WHITE);
+        er.setTextSize(15);
+        er.setVisibility(View.GONE);
+        fl.addView(er, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        if (cell == 0) {
+          multiMainView = v;
+          PlayerView.switchTargetView(player, pvRef, v);
+        } else {
+          ExoPlayer p = new ExoPlayer.Builder(this)
+              .setMediaSourceFactory(new DefaultMediaSourceFactory(this)
+                  .setDataSourceFactory(NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 8000, 15000)))
+              .build();
+          p.setVolume(0f);
+          p.addListener(new Player.Listener() {
+            @Override public void onPlayerError(PlaybackException e) {
+              uiH.post(() -> er.setVisibility(View.VISIBLE));
+            }
+            @Override public void onRenderedFirstFrame() {
+              uiH.post(() -> er.setVisibility(View.GONE));
+            }
+          });
+          v.setPlayer(p);
+          p.setMediaItem(MediaItem.fromUri(preferFormat(cu[idx])));
+          p.prepare();
+          p.setPlayWhenReady(true);
+          multiPlayers.add(p);
+        }
+        fl.setOnClickListener(x -> multiPick(cell));
+        fl.setOnFocusChangeListener((view, hasF) -> multiPaint());
+        row.addView(fl, new android.widget.LinearLayout.LayoutParams(0, -1, 1f));
+        multiCells.add(fl);
+      }
+      grid.addView(row, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+    }
+    FrameLayout wrap = new FrameLayout(this);
+    wrap.setBackgroundColor(Color.BLACK);
+    wrap.addView(grid, new FrameLayout.LayoutParams(-1, -1));
+    TextView hint = new TextView(this);
+    hint.setText("Toca un recuadro para escuchar · tócalo otra vez para verlo en pantalla completa");
+    hint.setTextColor(Color.WHITE);
+    hint.setTextSize(12);
+    hint.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.68f));
+    hint.setBackgroundColor(Color.argb(150, 0, 0, 0));
+    hint.setPadding(dp(10), dp(6), dp(10), dp(6));
+    FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+    hl.leftMargin = dp(8);
+    hl.bottomMargin = dp(8);
+    wrap.addView(hint, hl);
+    TextView ex = mkBigBtn("✕  Salir");
+    ex.setOnClickListener(x -> exitMulti());
+    FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+    el.rightMargin = dp(8);
+    el.bottomMargin = dp(8);
+    wrap.addView(ex, el);
+    multiRoot = wrap;
+    rootRef.addView(wrap, new FrameLayout.LayoutParams(-1, -1));
+    multiPaint();
+    if (!multiCells.isEmpty()) multiCells.get(0).requestFocus();
+  }
+
+  private void multiPaint() {
+    for (int i = 0; i < multiCells.size(); i++) {
+      FrameLayout fl = multiCells.get(i);
+      android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+      g.setColor(Color.BLACK);
+      g.setStroke(dp(3), i == multiAudio ? ACCENT
+          : (fl.isFocused() ? Color.WHITE : Color.argb(60, 255, 255, 255)));
+      fl.setBackground(g);
+    }
+  }
+
+  /* Primer toque: el audio pasa a ese recuadro. Segundo toque: pantalla completa con ese canal. */
+  private void multiPick(int cell) {
+    if (!multiOn) return;
+    if (cell == multiAudio) { multiFull(cell); return; }
+    multiAudio = cell;
+    if (player != null) player.setVolume(cell == 0 ? 1f : 0f);
+    for (int i = 0; i < multiPlayers.size(); i++) multiPlayers.get(i).setVolume(i + 1 == cell ? 1f : 0f);
+    multiPaint();
+  }
+
+  private void multiFull(int cell) {
+    int len = NativePlayerPlugin.chUrls.length;
+    int d = ((chIdx + cell) % len) - chIdx;
+    exitMulti();
+    if (d != 0) chStep(d);
+  }
+
+  private void exitMulti() {
+    if (!multiOn) return;
+    multiOn = false;
+    try {
+      if (player != null && multiMainView != null && pvRef != null)
+        PlayerView.switchTargetView(player, multiMainView, pvRef);
+    } catch (Exception e) { /* opcional */ }
+    if (player != null) player.setVolume(1f);
+    for (ExoPlayer p : multiPlayers) {
+      try { p.release(); } catch (Exception e) { /* opcional */ }
+    }
+    multiPlayers.clear();
+    multiCells.clear();
+    if (multiRoot != null && rootRef != null) rootRef.removeView(multiRoot);
+    multiRoot = null;
+    multiMainView = null;
+    if (pvRef != null) {
+      pvRef.setUseController(true);
+      pvRef.showController();
+    }
+    if (rootRef != null) rootRef.requestFocus();
+  }
+
+  @Override
+  public void onBackPressed() {
+    if (multiOn) { exitMulti(); return; }
+    super.onBackPressed();
   }
 
   private void say(String m) { status.setText(m); status.removeCallbacks(clear); status.postDelayed(clear, 4000); }
@@ -2216,6 +2402,7 @@ public class PlayerActivity extends Activity {
   protected void onStop() {
     if (sleepR != null) uiH.removeCallbacks(sleepR);
     epgSeq++;
+    try { exitMulti(); } catch (Exception e) { /* opcional */ }
     super.onStop();
   }
 
@@ -2620,6 +2807,7 @@ public class PlayerActivity extends Activity {
   protected void onDestroy() {
     saveResume();
     if (NativePlayerPlugin.sleepTarget == this) NativePlayerPlugin.sleepTarget = null;
+    try { exitMulti(); } catch (Exception e) { /* opcional */ }
     if (player != null) player.release();
     super.onDestroy();
     if (isFinishing()) NativePlayerPlugin.emitClosed();
