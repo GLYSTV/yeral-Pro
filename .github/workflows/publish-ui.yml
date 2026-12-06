@@ -1,19 +1,10 @@
-name: YERAL-PRO - Publicar interfaz web
+name: YERAL-PRO - Publicar interfaz en GitHub Pages
 
 on:
   push:
-    branches:
-      - main
+    branches: [main, master]
     paths:
-      - 'index.html'
-      - 'remote.html'
-      - 'remote-config.json'
-      - 'logo.png'
-      - 'banner.png'
-      - 'icono.png'
-      - 'icono.svg'
-      - 'fonts/**'
-      - '.github/workflows/publish-ui.yml'
+      - '**'
   workflow_dispatch:
 
 permissions:
@@ -36,17 +27,33 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
+      - name: Encontrar archivos del proyecto
+        shell: bash
+        run: |
+          if [ -f index.html ] && [ -f remote-config.json ]; then
+            echo "Los archivos ya están en la raíz."
+          elif [ -f yeral-Pro-main/index.html ] && [ -f yeral-Pro-main/remote-config.json ]; then
+            echo "Archivos encontrados dentro de yeral-Pro-main; preparando la raíz."
+            cp -a yeral-Pro-main/. .
+          else
+            echo "::error::No se encontraron index.html y remote-config.json ni en la raíz ni en yeral-Pro-main/."
+            echo "Sube el CONTENIDO de la carpeta del proyecto, no solamente una carpeta vacía."
+            exit 1
+          fi
+          test -f index.html
+          test -f remote-config.json
+          python3 -m json.tool remote-config.json > /dev/null
+
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Preparar archivos web
         run: |
-          test -f index.html || { echo 'No se encontró index.html en la raíz del repositorio.'; exit 1; }
-          test -f remote-config.json || { echo 'No se encontró remote-config.json en la raíz del repositorio.'; exit 1; }
-          python3 -m json.tool remote-config.json > /dev/null
           mkdir -p _site
-          cp index.html remote.html remote-config.json _site/ 2>/dev/null || true
-          cp logo.png banner.png icono.png icono.svg _site/ 2>/dev/null || true
+          cp index.html remote-config.json _site/
+          for f in remote.html logo.png banner.png icono.png icono.svg; do
+            if [ -f "$f" ]; then cp "$f" _site/; fi
+          done
           if [ -d fonts ]; then cp -R fonts _site/; fi
           touch _site/.nojekyll
 
