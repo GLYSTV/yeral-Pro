@@ -1,0 +1,30 @@
+{
+  "revision": "1",
+  "updatedAt": "2026-12-05",
+  "branding": {
+    "appName": "YERAL-Pro",
+    "subtitle": "IPTV Player",
+    "tagline": "TV • Películas • Series • Música | Radio Cristiana"
+  },
+  "theme": {
+    "--s": "#040608",
+    "--s2": "#091017",
+    "--s3": "#0d1a26",
+    "--s4": "#14293d",
+    "--b": "#51abff",
+    "--b2": "#4caefb",
+    "--t": "#f1f8ff",
+    "--m": "#98b1c9"
+  },
+  "ui": {
+    "hiddenIds": [],
+    "text": {}
+  },
+  "network": {
+    "preconnectHosts": [],
+    "dnsPrefetchHosts": []
+  },
+  "playback": {
+    "hls": {}
+  }
+}
