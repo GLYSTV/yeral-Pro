@@ -42,6 +42,10 @@ else
   echo "AVISO: no se pudo descargar Poppins; se usa Google Fonts"
 fi
 
+UIV="${UIV:-$(date -u +%Y%m%d%H%M)}"
+export BUILD_NUMBER="${BUILD_NUMBER:-0}" UIV
+sed -i "s/__UIV__/${UIV}/" www/index.html
+
 # Cifra index.html dentro del APK (debe ser lo ÚLTIMO que se le haga a www/index.html)
 if [ -f tools/protect.mjs ]; then node tools/protect.mjs www/index.html; fi
 
