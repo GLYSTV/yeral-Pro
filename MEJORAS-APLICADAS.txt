@@ -147,3 +147,11 @@ REVISIÓN FINAL DEL PAQUETE (2026-12-05)
 - remote-config.json puede cambiar solo los campos permitidos descritos en CONFIGURACION-REMOTA.txt. No puede añadir pantallas, funciones nativas, cambiar permisos ni sustituir el reproductor sin compilar una APK.
 - Para aplicar configuración remota: editar remote-config.json en la rama main y cerrar/abrir YERAL-PRO con conexión a Internet.
 - La configuración de preconnect/dns-prefetch no cambia los DNS del sistema Android.
+
+
+Revisión 06-12-2026 (inicio estilo Cooteg Player y velocidad):
+- Inicio rediseñado como la captura de referencia (Cooteg Player): fondo a pantalla completa con el póster destacado (cambia cada 15 s), título, géneros y estrellas abajo a la derecha, vencimiento de la cuenta abajo a la izquierda y hora/fecha abajo a la derecha.
+- Cuatro botones grandes: CANALES, MOVIES, SERIES y GUÍA. Cada uno tiene a su lado un botón de actualizar contenido; junto a GUÍA va el botón de Configuración. GUÍA abre la TV en vivo (todavía no hay una cuadrícula de guía de programación).
+- Arriba a la derecha: "Búsqueda maestra" (busca en todo el contenido) y botones redondos de notificaciones, historial, listas, actualizar y ajustes.
+- Velocidad: la conexión con el servidor se prepara al tocar o enfocar un canal/película antes de pulsar reproducir; el reproductor web (hls.js) usa menos espera y menos reintentos lentos. El reproductor nativo ya venía en modo Ultra.
+- Solo cambia index.html (más esta nota). No se pudo compilar el APK aquí: ejecutar el workflow en GitHub.

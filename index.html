@@ -885,7 +885,7 @@ var pCats=fetchJsonTimeout(ss.s+'/player_api.php'+q+'&action=get_live_categories
 var pLive=fetchJsonTimeout(ss.s+'/player_api.php'+q+'&action=get_live_streams');
 pAuth.catch(function(){});pLive.catch(function(){});
 var d=await pAuth;
-if(!d.user_info||d.user_info.auth==0)throw new Error('Usuario o contraseña incorrectos.');
+if(!d.user_info||d.user_info.auth==0)throw new Error('Usuario o contraseña incorrectos.');try{localStorage.setItem('y_exp',String(d.user_info.exp_date||''))}catch(e){}
 var cats={};var catData=await pCats;if(Array.isArray(catData))catData.forEach(function(c){cats[c.category_id]=c.category_name});
 var ls=await pLive;
 if(!Array.isArray(ls))throw new Error('El servidor no devolvió una lista válida de canales.');
@@ -959,7 +959,7 @@ timers.push(setTimeout(function(){
 if(done)return;
 fetchJsonTimeout(h+'/player_api.php'+q,8000).then(function(d){
 if(!d||!d.user_info)throw 0;
-if(d.user_info.auth==0){authBad=true;throw 0}
+if(d.user_info.auth==0){authBad=true;throw 0}try{localStorage.setItem('y_exp',String(d.user_info.exp_date||''))}catch(e){}
 fin({host:h,authBad:false})
 }).catch(function(){if(--pending===0)fin({host:null,authBad:authBad})})
 },i===0?0:300+(i-1)*200))})
@@ -1037,8 +1037,8 @@ function hid(t){return ld('pro_hide_'+t,[])}
 function hidden(t,n){return (ADULT.test(n||'')&&(!unlocked||kid()))||hid(t).indexOf(n)>=0}
 function tOf(c){return c.type=='live'?'live':(c.type=='series'?'series':'vod')}
 /* ---------- Inicio ---------- */
-var HOME=[['home','home','Inicio','c_home'],['live','tv','TV en Vivo','c_live'],['vod','movie','Películas','c_vod'],['series','film','Series','c_ser'],['music','music','Música','c_mus'],['radio','radio','Radio','c_rad'],['fav','star','Mi Lista','c_fav'],['resume','replay','Continuar viendo','c_res'],['pl','list','Listas','c_pl']];
-$('tiles').innerHTML=HOME.map(function(t){return '<div class="tile" role="button" tabindex="0" data-h="'+t[0]+'"><span class="ti">'+ic(t[1])+'</span><div><b>'+t[2]+'</b><br><small id="'+t[3]+'"></small></div></div>'}).join('');
+var HOME=[['home','home','Inicio','c_home'],['live','tv','Canales','c_live'],['vod','movie','Movies','c_vod'],['series','film','Series','c_ser'],['music','music','Música','c_mus'],['radio','radio','Radio','c_rad'],['fav','star','Mi Lista','c_fav'],['resume','replay','Continuar viendo','c_res'],['pl','list','Listas','c_pl'],['guia','list','Guía','c_gui']];
+$('tiles').innerHTML=HOME.map(function(t){return '<div class="tile" role="button" tabindex="0" data-h="'+t[0]+'"><span class="ti">'+ic(t[1])+'</span><div><b>'+t[2]+'</b><br><small id="'+t[3]+'"></small></div></div>'}).join('')+['live','vod','series'].map(function(k){return '<button type="button" class="yrf" data-rf="'+k+'" aria-label="Actualizar contenido" title="Actualizar">'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V6M4 10l4-4 4 4M16 4v14M12 14l4 4 4-4"/></svg></button>'}).join('')+'<button type="button" class="yrf yrf-g" data-rf="set" aria-label="Configuración" title="Configuración">'+ic('gear')+'</button>';
 var HCH_DEFAULT=[{label:'Cine Premium',re:/cine\s*premium/i},{label:'Sony Channel',re:/sony\s*channel/i},{label:'Warner Channel',re:/warner\s*channel/i},{label:'Paramount',re:/paramount/i},{label:'GOLD Premium',re:/gold\s*premium/i}];
 function featuredKey(){return 'pro_featured_chs_'+S.pi}
 function getFeatured(){var saved=ld(featuredKey(),null);if(Array.isArray(saved))return saved.filter(function(x){return x&&x.name}).slice(0,24);return HCH_DEFAULT.map(function(x){var c=(S.chs||[]).find(function(z){return x.re.test(z.name||'')});return c?{name:c.name,label:x.label}:null}).filter(Boolean)}
@@ -1104,7 +1104,7 @@ var h='<button class="home-hero yhero" type="button" data-home-action="live" ari
 h+='<section class="home-section"><div class="featured-head"><h3>'+ic('tv')+' TV en Vivo</h3><span class="sp"></span><button type="button" data-home-action="manage-featured" class="mg-btn" title="Gestionar canales" aria-label="Gestionar canales">⚙</button><button type="button" data-home-action="live" class="yall">Ver Todos ›</button></div><div class="featured-rail">'+HCH.map(function(x,i){var fc=hchFind(x),fl=fc&&fc.logo;return '<button class="featured-card'+(fc?'':' no')+(fl?' hl':'')+'" type="button" data-hc="'+i+'">'+(fl?'<img class="fc-logo" src="'+esc(fl)+'" loading="lazy" decoding="async" alt="" onerror="this.parentNode.classList.remove(\'hl\');this.remove()">':ic('tv'))+'<span class="fc-n">'+esc(x.label||x.name)+'</span></button>'}).join('')+'</div></section>';
 h+=homeSection(ic('movie')+' Películas','newest',newest,'Todavía no hay películas cargadas. Espera a que termine la carga del catálogo.','vod');
 h+=homeSection(ic('film')+' Series','series',series,'Todavía no hay series cargadas. Espera a que termine la carga del catálogo.','series');
-e.innerHTML=h;}
+e.innerHTML=h;try{ycooRender()}catch(x){}}
 var HOME_BG={token:0,running:false,done:false};
 function homeBgLater(fn,ms){setTimeout(function(){if(typeof requestIdleCallback==='function')requestIdleCallback(fn,{timeout:1800});else fn()},ms||500)}
 function homeBgMap(raw,mode,cat){if(!Array.isArray(raw))raw=(raw&&typeof raw==='object')?Object.keys(raw).map(function(k){return raw[k]}):[];return raw.map(function(x){return mode==='vod'?{name:x.name,group:cat.name,logo:x.stream_icon||'',type:'vod',vid:x.stream_id,rt:x.rating,year:x.year||x.releaseDate||x.releasedate||'',added:x.added||x.last_modified||x.added_at||'',genre:x.genre||'',language:x.language||x.audio||'',url:S.sess.s+'/movie/'+enc(S.sess.u)+'/'+enc(S.sess.p)+'/'+x.stream_id+'.'+(x.container_extension||'mp4')}:{name:x.name,group:cat.name,logo:x.cover||'',type:'series',series_id:x.series_id,year:x.year||x.releaseDate||x.releasedate||'',genre:x.genre||'',language:x.language||x.audio||''}}).filter(function(x){return x.name})}
@@ -1372,7 +1372,7 @@ clearTimeout(startSrc.t);
 c._src=u;
 var isHls=/\.m3u8(\?|$)/i.test(u),useHls=isHls&&window.Hls&&Hls.isSupported();
 if(useHls){
-var instance=new Hls(Object.assign({lowLatencyMode:false,startFragPrefetch:true,maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:60*1000*1000,backBufferLength:10,maxBufferHole:0.5,nudgeOffset:0.1,nudgeMaxRetry:6,liveSyncDurationCount:2,liveMaxLatencyDurationCount:6,abrEwmaDefaultEstimate:6000000,abrBandWidthFactor:0.9,abrBandWidthUpFactor:0.75,manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:2,fragLoadingTimeOut:12000,fragLoadingMaxRetry:3,fragLoadingRetryDelay:400,levelLoadingTimeOut:8000,levelLoadingMaxRetry:2,enableWorker:true,capLevelToPlayerSize:true},(window.YERAL_HLS_OVERRIDES||{})));
+var instance=new Hls(Object.assign({lowLatencyMode:false,startFragPrefetch:true,maxBufferLength:14,maxMaxBufferLength:30,maxBufferSize:60*1000*1000,backBufferLength:10,maxBufferHole:0.5,nudgeOffset:0.1,nudgeMaxRetry:6,liveSyncDurationCount:2,liveMaxLatencyDurationCount:6,abrEwmaDefaultEstimate:6000000,abrBandWidthFactor:0.9,abrBandWidthUpFactor:0.75,manifestLoadingTimeOut:6000,manifestLoadingMaxRetry:1,fragLoadingTimeOut:10000,fragLoadingMaxRetry:3,fragLoadingRetryDelay:300,levelLoadingTimeOut:8000,levelLoadingMaxRetry:1,testBandwidth:false,startLevel:-1,enableWorker:true,capLevelToPlayerSize:true},(window.YERAL_HLS_OVERRIDES||{})));
 hls=instance;
 instance.on(Hls.Events.MANIFEST_PARSED,function(){if(S.cur!==c||seq!==playSeq||hls!==instance)return;fillQuality(instance);vid.play().catch(function(e){playErr(e,c)})});
 instance.on(Hls.Events.LEVEL_SWITCHED,function(){if(hls===instance&&S.cur===c)qualityInfo(instance)});
@@ -1557,14 +1557,31 @@ $('hmX').onclick=function(){$('hm').classList.add('hide')};
 var CK={403:'bFav',183:'bFav',404:'bSea',184:'bSea',405:'bEdit',185:'bEdit',406:'bSet',186:'bSet'};
 document.addEventListener('keydown',function(e){var id=CK[e.keyCode];if(!id||$('br').classList.contains('hide'))return;
 if(document.querySelector('.mod:not(.hide)')||pv.classList.contains('fsx'))return;e.preventDefault();$(id).click()});
+
+/* ---------- Fondo e información al estilo Cooteg Player ---------- */
+var YC={i:0,t:null},YMES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],YMS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function ycooRender(){var el=$('ycoo');if(!el)return;var d=homeRailsData(),L=(d.newest||[]).concat(d.series||[]).filter(function(x){return x&&x.logo}).slice(0,12);
+if(!L.length){el.classList.remove('has');return}
+var c=L[YC.i%L.length],rt=parseFloat(c.rt);if(!(rt>0))rt=0;if(rt>10)rt=rt/2;
+var yr=String(c.year||'').slice(0,4),meta=[c.group,c.genre].filter(Boolean).join(' • ');
+var st='';for(var i=1;i<=10;i++)st+='<i class="'+(i<=Math.round(rt)?'on':'')+'">★</i>';
+el.querySelector('.yc-bg').style.backgroundImage='url("'+String(c.logo).replace(/"/g,'%22')+'")';
+el.querySelector('.yc-info').innerHTML='<b>'+esc(c.name||'')+(yr&&String(c.name||'').indexOf(yr)<0?' ('+yr+')':'')+'</b>'+(meta?'<span>'+esc(meta)+'</span>':'')+(rt?'<div class="yc-st">'+st+'<em>('+rt.toFixed(1)+')</em></div>':'');
+el.classList.add('has')}
+function ycooClock(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),ap=h>=12?'PM':'AM';h=h%12||12;var c=$('ycClock');if(c)c.textContent=h+':'+('0'+m).slice(-2)+' '+ap+'   '+YMS[n.getMonth()]+' '+('0'+n.getDate()).slice(-2)+','+n.getFullYear();
+var e=$('ycExp'),x=0;try{x=+localStorage.getItem('y_exp')||0}catch(_){}if(e){if(x>0){var D=new Date(x*1000);e.textContent='EXPIRACIÓN: '+YMES[D.getMonth()]+' '+D.getDate()+', '+D.getFullYear()}else e.textContent=''}}
+(function(){var h=$('home');if(!h)return;var d=document.createElement('div');d.id='ycoo';d.innerHTML='<div class="yc-bg"></div><div class="yc-info"></div><div class="yc-foot"><span id="ycExp"></span><span id="ycClock"></span></div>';h.insertBefore(d,h.firstChild);ycooClock();setInterval(ycooClock,30000);
+YC.t=setInterval(function(){if(h.classList.contains('hide')||document.hidden)return;YC.i++;try{ycooRender()}catch(e){}},15000)})();
 /* ---------- Eventos globales ---------- */
 document.addEventListener('click',function(e){
+var rf=e.target.closest('[data-rf]');if(rf){if(rf.dataset.rf=='set')openSet();else reload();return}
 var h=e.target.closest('[data-h]');
 if(h){var k=h.dataset.h;
 if(k=='home'){var hc=$('hch');if(hc&&hc.scrollTo)hc.scrollTo({top:0,behavior:'smooth'});return}
 if(k=='music'||k=='radio'){yGS(k);return}
 if(k=='resume'){var rb=$('hRep');if(rb)rb.click();return}
 if(k=='live'||k=='vod'||k=='series')openBr(k);
+else if(k=='guia')openBr('live');
 else if(k=='fav')openBr('live','__fav');
 else if(k=='pl'){var u=prompt('Pega la URL de tu lista M3U');if(u&&/^https?:\/\//i.test(u.trim()))loadM3(u.trim())}
 return}
@@ -1656,6 +1673,7 @@ run(0).then(end,end)}}})();
 var dtC=null,dtN=0;
 function dtOpen(){return $('dt').style.display=='block'}
 function warm(u){try{var o=new URL(u).origin;if(warm.o==o)return;warm.o=o;var l=document.createElement('link');l.rel='preconnect';l.href=o;document.head.appendChild(l)}catch(e){}}
+(function(){var ls=$('ls');if(!ls)return;function w(e){try{var r=e.target.closest&&e.target.closest('[data-i]');if(!r)return;var c=S.items&&S.items[+r.getAttribute('data-i')];if(c&&c.url)warm(c.url)}catch(x){}}ls.addEventListener('pointerdown',w,{passive:true});ls.addEventListener('focusin',w)})();
 function dtRow(k,v){return v?'<div class="dtr"><b>'+k+' :</b><span>'+esc(v)+'</span></div>':''}
 function dtFill(c,i,m,skipRelated){i=i||{};m=m||{};
 var g=String(i.genre||'').split(/[,\/|]/).map(function(x){return x.trim()}).filter(Boolean).slice(0,4),rt=parseFloat(i.rating||c.rt)||0,
@@ -3108,6 +3126,49 @@ html body #home .hd #hLists{order:4!important;display:inline-flex!important}
 .lsrow{display:flex;gap:10px;margin-top:14px}.lsrow .btn{flex:1;border:0}
 .lsbox input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;border-radius:12px;border:1px solid var(--s4);background:var(--s2);color:var(--t);font-size:17px}
 #m3uErr{min-height:20px;color:#ff8a8a;font-size:14px}
+</style>
+<style id="ycoo-css">
+/* ===== Inicio estilo Cooteg Player: fondo a pantalla completa, 4 botones grandes y botón de actualizar ===== */
+html body #home:not(.hide){display:block!important;position:relative;overflow:hidden!important;background:#000!important}
+html body #home #ycoo{position:absolute;inset:0;z-index:0;pointer-events:none}
+#ycoo .yc-bg{position:absolute;inset:0;background:#000 center 22%/cover no-repeat;opacity:0;transition:opacity .8s}
+#ycoo.has .yc-bg{opacity:1}
+#ycoo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000 0,#000c 24%,#0003 52%,#0000 70%),linear-gradient(0deg,#000d 0,#0000 38%)}
+#ycoo .yc-info{position:absolute;right:2.5%;bottom:11%;z-index:1;max-width:62%;text-align:right;color:#fff;text-shadow:0 2px 12px #000}
+#ycoo .yc-info b{display:block;font:800 clamp(24px,9vh,66px)/1.05 Poppins,Roboto,sans-serif;letter-spacing:-.5px;text-transform:uppercase}
+#ycoo .yc-info span{display:block;margin-top:6px;font:500 clamp(11px,3.2vh,22px)/1.2 Roboto,sans-serif;text-transform:uppercase;opacity:.95}
+#ycoo .yc-st{margin-top:6px;font-size:clamp(14px,5vh,34px);line-height:1;white-space:nowrap}
+#ycoo .yc-st i{font-style:normal;color:#8b8b8b}#ycoo .yc-st i.on{color:#ffc107}
+#ycoo .yc-st em{font-style:normal;font-weight:700;margin-left:4px;color:#fff}
+#ycoo .yc-foot{position:absolute;left:2.5%;right:2.5%;bottom:2.2%;display:flex;justify-content:space-between;font:500 clamp(10px,2.6vh,17px) Roboto,sans-serif;color:#e8e8e8;text-shadow:0 1px 6px #000}
+html body #home .hd{position:absolute!important;top:0;left:0;right:0;z-index:3;background:transparent!important;border:0!important;box-shadow:none!important;height:auto!important;padding:1.6vh 2.5% 0!important;display:flex;align-items:center;gap:10px}
+html body #home .hd .logo{order:1;flex:0 0 auto}
+html body #home .hd .ytag,html body #home .hd .ydiv,html body #home .hd .cl,html body #home .hd #hOut{display:none!important}
+html body #home .hd .sp{order:2;flex:1}
+html body #home .hd #gsB{order:3;width:auto!important;height:auto!important;background:transparent!important;border:0!important;gap:0;display:flex;align-items:center;color:#4aa3e8;font-size:0}
+html body #home .hd #gsB::after{content:"Búsqueda maestra";font:500 clamp(11px,2.6vh,16px) Roboto,sans-serif;color:#fff;margin-left:12px}
+html body #home .hd #hBell{order:4}html body #home .hd #hRep{order:5}html body #home .hd #hLists{order:6}html body #home .hd #hRef{order:7}html body #home .hd #hSet{order:8}
+html body #home .hd .ib:not(#gsB){width:clamp(30px,5.6vh,44px)!important;height:clamp(30px,5.6vh,44px)!important;border-radius:50%!important;background:#ffffff26!important;border:0!important;color:#fff}
+html body #home #hch,html body #home #ybar{display:none!important}
+html body #home #tiles{position:absolute!important;z-index:2;left:2.5%;top:15%;bottom:10%;width:min(38vw,520px)!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) 22%!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;gap:1.6vh 8px!important;align-content:stretch!important;justify-content:stretch!important}
+html body #home #tiles .tile[data-h]{display:none!important}
+html body #home #tiles .tile[data-h=live],html body #home #tiles .tile[data-h=vod],html body #home #tiles .tile[data-h=series],html body #home #tiles .tile[data-h=guia]{display:flex!important;position:relative;grid-column:1!important;order:0!important;min-height:0!important;height:100%!important;padding:0 8% 0 6%!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:6%!important;border-radius:28px!important;border:3px solid transparent!important;background:linear-gradient(180deg,#232323,#0b0b0b)!important;box-shadow:none!important;color:#fff!important;transform:none!important;filter:none!important;overflow:hidden}
+html body #home #tiles .tile[data-h=live]{grid-row:1!important}html body #home #tiles .tile[data-h=vod]{grid-row:2!important}html body #home #tiles .tile[data-h=series]{grid-row:3!important}html body #home #tiles .tile[data-h=guia]{grid-row:4!important}
+html body #home #tiles .tile[data-h]::after,html body #home #tiles .tile[data-h]::before{display:none!important}
+html body #home #tiles .tile .ti{flex:0 0 auto;width:clamp(30px,9vh,64px)!important;height:clamp(30px,9vh,64px)!important;color:#fff!important}
+html body #home #tiles .tile .ti svg{width:100%!important;height:100%!important;stroke-width:1.5!important}
+html body #home #tiles .tile>div{flex:1;min-width:0;text-align:center!important}
+html body #home #tiles .tile b{display:block;font:800 clamp(16px,5vh,38px)/1 Poppins,Roboto,sans-serif!important;text-transform:uppercase;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #home #tiles .tile small,html body #home #tiles .tile br{display:none!important}
+html body #home #tiles .tile:hover,html body #home #tiles .tile:focus,html body #home #tiles .tile:focus-visible{outline:none!important;border-color:#ffb400!important;background:linear-gradient(180deg,#2b2b2b,#101010)!important}
+html body #home #tiles .yrf{grid-column:2!important;order:0!important;display:grid;place-items:center;min-height:0;height:100%;padding:0;border-radius:28px;border:3px solid transparent;background:linear-gradient(180deg,#232323,#0b0b0b);color:#fff;cursor:pointer;opacity:.92}
+html body #home #tiles .yrf svg{width:clamp(22px,8vh,46px)!important;height:clamp(22px,8vh,46px)!important;max-height:none}
+html body #home #tiles .yrf[data-rf=live]{grid-row:1!important}html body #home #tiles .yrf[data-rf=vod]{grid-row:2!important}html body #home #tiles .yrf[data-rf=series]{grid-row:3!important}html body #home #tiles .yrf-g{grid-row:4!important}
+html body #home #tiles .yrf:hover,html body #home #tiles .yrf:focus,html body #home #tiles .yrf:focus-visible{outline:none;border-color:#ffb400;opacity:1}
+html body #home #tiles .yrf:active,html body #home #tiles .tile:active{transform:scale(.97)!important}
+@media(max-width:700px) and (orientation:portrait){html body #home #tiles{width:94vw!important;left:3%;top:16%;bottom:18%}#ycoo .yc-info{bottom:3%;max-width:94%}}
+html body #home #tiles::after,html body #home #tiles::before{display:none!important;content:none!important}
+html body #home #ycoo .yc-foot,html body #home #ycoo .yc-foot span{color:#fff!important;opacity:1!important;z-index:2}
 </style>
 <div id="lsModal" class="mod hide" role="dialog" aria-modal="true" aria-label="Mis listas" style="z-index:100000"><div class="lsbox"><h3>☰ Mis listas</h3><p>Guarda varias cuentas y cambia entre ellas sin borrar ninguna.</p><div id="lsList"></div><div class="lsrow"><button type="button" class="btn" id="lsAdd">＋ Agregar otra cuenta</button><button type="button" class="btn g" id="lsClose">Cerrar</button></div></div></div>
 <div id="m3uModal" class="mod hide" role="dialog" aria-modal="true" aria-label="Cargar lista M3U" style="z-index:100000"><div class="lsbox"><h3>Cargar lista M3U</h3><p>Pega la dirección de tu lista (.m3u).</p><input id="m3uName" placeholder="Nombre (opcional)" autocomplete="off" autocapitalize="off"><input id="m3uUrl" placeholder="http://servidor/lista.m3u" inputmode="url" autocomplete="off" autocapitalize="off"><div id="m3uErr"></div><div class="lsrow"><button type="button" class="btn" id="m3uGo">Cargar lista</button><button type="button" class="btn g" id="m3uCancel">Cancelar</button></div></div></div>
