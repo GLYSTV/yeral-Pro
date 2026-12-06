@@ -155,3 +155,10 @@ Revisión 06-12-2026 (inicio estilo Cooteg Player y velocidad):
 - Arriba a la derecha: "Búsqueda maestra" (busca en todo el contenido) y botones redondos de notificaciones, historial, listas, actualizar y ajustes.
 - Velocidad: la conexión con el servidor se prepara al tocar o enfocar un canal/película antes de pulsar reproducir; el reproductor web (hls.js) usa menos espera y menos reintentos lentos. El reproductor nativo ya venía en modo Ultra.
 - Solo cambia index.html (más esta nota). No se pudo compilar el APK aquí: ejecutar el workflow en GitHub.
+
+
+Revisión 06-12-2026 (b): listas, color y letras
+- TV en vivo, Películas y Series: ahora se ven 10 filas (antes 12) en la columna de carpetas y en la de canales; cada fila es más alta.
+- Letras de carpetas y canales un poco más grandes (hasta 17-18 px según el alto de la fila) y títulos de carpetas a 14 px.
+- Fondo gris grafito (en lugar del azul oscuro) en cabecera, columnas, cuadro de información y botones de esas pantallas.
+- Carpeta "Estrenos 2026" (Películas): las 30 primeras películas pasan al final de la lista.

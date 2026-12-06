@@ -1162,7 +1162,7 @@ else if(S.mode=='live')S.items=c.id===''?S.chs:S.chs.filter(function(x){return x
 else{S.items=[];renderBr();var k=S.mode+':'+c.id;
 if(!SC[k]){$('ls').innerHTML='<div class="note">Cargando…</div>';$('fastMeta').textContent='Cargando…';if(c.id==='__all')toast('Cargando todo el contenido…');var l=await api(S.mode=='vod'?'get_vod_streams':'get_series',c.id==='__all'?'':'&category_id='+enc(c.id));if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
 SC[k]=l.map(function(x){return S.mode=='vod'?{name:x.name,group:gn(x,c),logo:x.stream_icon||'',type:'vod',vid:x.stream_id,rt:x.rating,year:x.year||x.releaseDate||x.releasedate||'',added:x.added||x.last_modified||x.added_at||'',genre:x.genre||'',language:x.language||x.audio||'',url:S.sess.s+'/movie/'+enc(S.sess.u)+'/'+enc(S.sess.p)+'/'+x.stream_id+'.'+(x.container_extension||'mp4')}:{name:x.name,group:gn(x,c),logo:x.cover||'',type:'series',series_id:x.series_id,year:x.year||x.releaseDate||x.releasedate||'',genre:x.genre||'',language:x.language||x.audio||''}})}
-if(S.cat!==c.id)return;S.items=SC[k];S.viewKey='';if(c.id==='__all')c.n=SC[k].length}
+if(S.cat!==c.id)return;S.items=(S.mode=='vod'&&/estrenos\s*2026/i.test(c.name||'')&&SC[k].length>30)?SC[k].slice(30).concat(SC[k].slice(0,30)):SC[k];S.viewKey='';if(c.id==='__all')c.n=SC[k].length}
 }catch(e){S.items=[];toast('Error cargando carpeta: '+((e&&e.message)||''))}
 renderBr()
 }
@@ -2864,7 +2864,7 @@ d();setInterval(d,2000);
 </script>
 
 <style id="yeral-landscape-12filas">
-/* ===== Pantalla 100% horizontal + 14 carpetas visibles en la primera columna =====
+/* ===== Pantalla 100% horizontal + 10 carpetas visibles en la primera columna =====
    La altura de cada carpeta (--catH) la calcula el script de abajo para que quepan
    14 filas sin importar el tamaño de la pantalla. Se conservan buscador, título y hora. */
 html body #br .brtop{padding:4px 12px!important;min-height:0!important;gap:8px!important;align-items:center!important}
@@ -2881,7 +2881,7 @@ html body #br #cc .cat,html body #br #cc .cat.allch{
  margin:0 0 2px!important;padding:0 8px!important;gap:6px!important;
  display:flex!important;align-items:center!important;box-sizing:border-box!important;
  white-space:nowrap!important;overflow:hidden!important;line-height:1!important;
- font-size:clamp(10px,calc(var(--catH,27px) * .42),14px)!important;border-radius:8px!important;flex:none!important}
+ font-size:clamp(11px,calc(var(--catH,27px) * .46),17px)!important;border-radius:8px!important;flex:none!important}
 html body #br #cc .cat small{position:static!important;top:auto!important;left:auto!important;transform:none!important;min-width:14px!important;font-size:inherit!important;line-height:1!important;flex:none!important;display:inline-block!important;align-self:center!important}
 html body #br #cc .cat span{flex:1!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 html body #br #cc .cat em{flex:none!important;font-size:calc(var(--catH,27px) * .36)!important;line-height:1!important;padding:2px 6px!important}
@@ -2908,7 +2908,7 @@ html body #br:not(.vm) #rt #inf .epnx{font-size:10px!important;margin-top:7px!im
 html body #br:not(.vm) #rt #inf .ep{font-size:11px!important;line-height:1.25!important;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Películas y Series: misma columna de 12 carpetas, más ancha para leer los nombres */
 html body #br.vm .brb{grid-template-columns:225px minmax(0,1fr)!important}
-html body #br.vm #cc .cth{letter-spacing:0!important;text-transform:none!important;font-size:12px!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #br.vm #cc .cth{letter-spacing:0!important;text-transform:none!important;font-size:14px!important;overflow:hidden!important;text-overflow:ellipsis!important}
 /* Segunda columna (canales): 12 filas visibles */
 html body #br #ls:not(.grid){padding:3px!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none}
 html body #br #ls:not(.grid)::-webkit-scrollbar{display:none}
@@ -2916,12 +2916,12 @@ html body #br #ls:not(.grid) .ch{
  height:var(--chH,34px)!important;min-height:0!important;max-height:none!important;
  margin:0 0 2px!important;padding:0 8px!important;gap:8px!important;box-sizing:border-box!important;
  display:flex!important;align-items:center!important;overflow:hidden!important;flex:none!important;border-radius:9px!important}
-html body #br #ls:not(.grid) .ch small{position:static!important;transform:none!important;min-width:22px!important;font-size:clamp(9px,calc(var(--chH,34px) * .36),13px)!important;line-height:1!important}
+html body #br #ls:not(.grid) .ch small{position:static!important;transform:none!important;min-width:22px!important;font-size:clamp(10px,calc(var(--chH,34px) * .38),15px)!important;line-height:1!important}
 html body #br #ls:not(.grid) .ch img,html body #br #ls:not(.grid) .ch .ph{
  position:static!important;width:calc(var(--chH,34px) - 8px)!important;height:calc(var(--chH,34px) - 8px)!important;
  min-width:calc(var(--chH,34px) - 8px)!important;font-size:calc(var(--chH,34px) * .45)!important;border-radius:6px!important;flex:none!important}
 html body #br #ls:not(.grid) .ch .nm{flex:1!important;min-width:0!important;line-height:1!important;
- font-size:clamp(10px,calc(var(--chH,34px) * .42),15px)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ font-size:clamp(11px,calc(var(--chH,34px) * .46),18px)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 html body #br #ls:not(.grid) .ch .fv{font-size:calc(var(--chH,34px) * .55)!important;line-height:1!important;padding:0 4px!important}
 /* Rendimiento: sin backdrop-filter (muy pesado al desplazar en TV box y celulares modestos) */
 #home .hd,#login .lc,#addDlg .dlg,#featuredModal .featured-box,.lc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -2931,7 +2931,7 @@ html body #br #ls:not(.grid) .ch .fv{font-size:calc(var(--chH,34px) * .55)!impor
 </style>
 <script id="yeral-landscape-12filas-js">
 (function(){
- var N=12;                 /* carpetas y canales visibles en las dos columnas */
+ var N=10;                 /* carpetas y canales visibles en las dos columnas */
  var GAP=2;                /* separación entre filas (px) */
  function fit(){
   try{
@@ -2942,7 +2942,7 @@ html body #br #ls:not(.grid) .ch .fv{font-size:calc(var(--chH,34px) * .55)!impor
    if(!(inner>0))return;
    var rows=N+(cc.querySelector('.cth')?1:0);
    var h=(inner-rows*GAP)/rows-0.12;
-   h=Math.floor(Math.max(18,Math.min(h,44))*100)/100;
+   h=Math.floor(Math.max(18,Math.min(h,60))*100)/100;
    cc.style.setProperty('--catH',h+'px');
    var ls=document.getElementById('ls');
    if(ls&&!ls.classList.contains('grid')){
@@ -2950,7 +2950,7 @@ html body #br #ls:not(.grid) .ch .fv{font-size:calc(var(--chH,34px) * .55)!impor
     var li=ls.clientHeight-parseFloat(ls_cs.paddingTop||0)-parseFloat(ls_cs.paddingBottom||0);
     if(li>0){
      var lh=(li-N*GAP)/N-0.12;
-     lh=Math.floor(Math.max(20,Math.min(lh,48))*100)/100;
+     lh=Math.floor(Math.max(20,Math.min(lh,64))*100)/100;
      ls.style.setProperty('--chH',lh+'px');
     }
    }
@@ -3169,6 +3169,15 @@ html body #home #tiles .yrf:active,html body #home #tiles .tile:active{transform
 @media(max-width:700px) and (orientation:portrait){html body #home #tiles{width:94vw!important;left:3%;top:16%;bottom:18%}#ycoo .yc-info{bottom:3%;max-width:94%}}
 html body #home #tiles::after,html body #home #tiles::before{display:none!important;content:none!important}
 html body #home #ycoo .yc-foot,html body #home #ycoo .yc-foot span{color:#fff!important;opacity:1!important;z-index:2}
+/* ===== Fondo gris grafito en TV en vivo, Películas y Series ===== */
+html body #br{background:#17191d!important;background-image:none!important}
+html body #br .brtop{background:#101215!important;background-image:none!important;border-bottom-color:rgba(255,255,255,.10)!important}
+html body #br #cc,html body #br #ls,html body #br #ls.grid{background:#212328!important;background-image:none!important;border-color:rgba(255,255,255,.12)!important}
+html body #br #inf{background:#2a2d33!important;background-image:none!important;border-color:rgba(255,255,255,.12)!important}
+html body #br #pv{border-color:rgba(255,255,255,.16)!important}
+html body #br #cc .cat:not(.on),html body #br #ls:not(.grid) .ch{background:#2d3036!important;border-color:rgba(255,255,255,.06)!important}
+html body #br #ls.grid .ch{background:#2a2d33!important}
+html body #br .brtop .ib{background:#2a2d33!important;border-color:rgba(255,255,255,.14)!important}
 </style>
 <div id="lsModal" class="mod hide" role="dialog" aria-modal="true" aria-label="Mis listas" style="z-index:100000"><div class="lsbox"><h3>☰ Mis listas</h3><p>Guarda varias cuentas y cambia entre ellas sin borrar ninguna.</p><div id="lsList"></div><div class="lsrow"><button type="button" class="btn" id="lsAdd">＋ Agregar otra cuenta</button><button type="button" class="btn g" id="lsClose">Cerrar</button></div></div></div>
 <div id="m3uModal" class="mod hide" role="dialog" aria-modal="true" aria-label="Cargar lista M3U" style="z-index:100000"><div class="lsbox"><h3>Cargar lista M3U</h3><p>Pega la dirección de tu lista (.m3u).</p><input id="m3uName" placeholder="Nombre (opcional)" autocomplete="off" autocapitalize="off"><input id="m3uUrl" placeholder="http://servidor/lista.m3u" inputmode="url" autocomplete="off" autocapitalize="off"><div id="m3uErr"></div><div class="lsrow"><button type="button" class="btn" id="m3uGo">Cargar lista</button><button type="button" class="btn g" id="m3uCancel">Cancelar</button></div></div></div>
