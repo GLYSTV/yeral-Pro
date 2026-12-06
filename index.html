@@ -1283,7 +1283,7 @@ clearTimeout(startSrc.t);
 c._src=u;
 var isHls=/\.m3u8(\?|$)/i.test(u),useHls=isHls&&window.Hls&&Hls.isSupported();
 if(useHls){
-var instance=new Hls({lowLatencyMode:false,startFragPrefetch:true,maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:60*1000*1000,backBufferLength:10,maxBufferHole:0.5,nudgeOffset:0.1,nudgeMaxRetry:6,liveSyncDurationCount:2,liveMaxLatencyDurationCount:6,abrEwmaDefaultEstimate:6000000,abrBandWidthFactor:0.9,abrBandWidthUpFactor:0.75,manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:2,fragLoadingTimeOut:12000,fragLoadingMaxRetry:3,fragLoadingRetryDelay:400,levelLoadingTimeOut:8000,levelLoadingMaxRetry:2,enableWorker:true,capLevelToPlayerSize:true});
+var instance=new Hls(Object.assign({lowLatencyMode:false,startFragPrefetch:true,maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:60*1000*1000,backBufferLength:10,maxBufferHole:0.5,nudgeOffset:0.1,nudgeMaxRetry:6,liveSyncDurationCount:2,liveMaxLatencyDurationCount:6,abrEwmaDefaultEstimate:6000000,abrBandWidthFactor:0.9,abrBandWidthUpFactor:0.75,manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:2,fragLoadingTimeOut:12000,fragLoadingMaxRetry:3,fragLoadingRetryDelay:400,levelLoadingTimeOut:8000,levelLoadingMaxRetry:2,enableWorker:true,capLevelToPlayerSize:true},(window.YERAL_HLS_OVERRIDES||{})));
 hls=instance;
 instance.on(Hls.Events.MANIFEST_PARSED,function(){if(S.cur!==c||seq!==playSeq||hls!==instance)return;fillQuality(instance);vid.play().catch(function(e){playErr(e,c)})});
 instance.on(Hls.Events.LEVEL_SWITCHED,function(){if(hls===instance&&S.cur===c)qualityInfo(instance)});
@@ -2914,5 +2914,56 @@ html body #br #ls:not(.grid) .ch .fv{font-size:calc(var(--chH,34px) * .55)!impor
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&ST.on&&!ST.full&&ST.cur){ST.vis=false;show(ST.cur)}});
 })();
 </script>
+<script id="yeral-remote-config">
+/* Configuración remota segura: permite personalizar opciones sin ejecutar código descargado. */
+(function(){
+  'use strict';
+  var URLS=[
+    'https://raw.githubusercontent.com/GLYSTV/yeral-Pro/main/remote-config.json',
+    'remote-config.json'
+  ];
+  var STORE='yeral_remote_config_v1';
+  var COLOR_KEYS=['--s','--s2','--s3','--s4','--b','--b2','--t','--m','--gold','--red'];
+  var TEXT_IDS=['stH','yuCheckButton','yuCheckStatus'];
+  var HLS_KEYS=['maxBufferLength','maxMaxBufferLength','maxBufferSize','backBufferLength','maxBufferHole','nudgeOffset','nudgeMaxRetry','liveSyncDurationCount','liveMaxLatencyDurationCount','abrEwmaDefaultEstimate','abrBandWidthFactor','abrBandWidthUpFactor','manifestLoadingTimeOut','manifestLoadingMaxRetry','fragLoadingTimeOut','fragLoadingMaxRetry','fragLoadingRetryDelay','levelLoadingTimeOut','levelLoadingMaxRetry','enableWorker','capLevelToPlayerSize','startFragPrefetch','lowLatencyMode'];
+  var HIDE_IDS=['qrbox','ybar','hch','featuredModal','hRep','hMus','hRadio','hMovie','hSeries','fastFilters'];
+  function readCache(){try{return JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){return null}}
+  function validColor(v){return typeof v==='string' && v.length<40 && /^(#[0-9a-f]{3,8}|rgba?\([0-9.,% ]+\)|hsla?\([0-9.,% ]+\))$/i.test(v)}
+  function clean(c){
+    if(!c||typeof c!=='object'||Array.isArray(c))return null;
+    var out={revision:String(c.revision||'').slice(0,80),updatedAt:String(c.updatedAt||'').slice(0,40),branding:{},theme:{},ui:{hiddenIds:[],text:{}},network:{preconnectHosts:[],dnsPrefetchHosts:[]},playback:{hls:{}}};
+    if(!out.revision)return null;
+    if(c.branding&&typeof c.branding==='object'){
+      ['appName','subtitle','tagline'].forEach(function(k){if(typeof c.branding[k]==='string')out.branding[k]=c.branding[k].slice(0,80)})
+    }
+    if(c.theme&&typeof c.theme==='object')COLOR_KEYS.forEach(function(k){if(validColor(c.theme[k]))out.theme[k]=c.theme[k]});
+    if(c.ui&&typeof c.ui==='object'){
+      if(Array.isArray(c.ui.hiddenIds))out.ui.hiddenIds=c.ui.hiddenIds.filter(function(x){return HIDE_IDS.indexOf(x)>=0}).slice(0, HIDE_IDS.length);
+      if(c.ui.text&&typeof c.ui.text==='object')TEXT_IDS.forEach(function(k){if(typeof c.ui.text[k]==='string')out.ui.text[k]=c.ui.text[k].slice(0,100)})
+    }
+    if(c.network&&typeof c.network==='object'){
+      ['preconnectHosts','dnsPrefetchHosts'].forEach(function(k){if(Array.isArray(c.network[k]))out.network[k]=c.network[k].filter(function(h){return typeof h==='string'&&/^[a-z0-9.-]+$/i.test(h)&&h.length<254&&!h.includes('..')}).slice(0,20)})
+    }
+    if(c.playback&&c.playback.hls&&typeof c.playback.hls==='object')HLS_KEYS.forEach(function(k){var v=c.playback.hls[k];if(typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=120000000))out.playback.hls[k]=v});
+    return out;
+  }
+  function apply(c){
+    if(!c)return;
+    try{Object.keys(c.theme||{}).forEach(function(k){document.documentElement.style.setProperty(k,c.theme[k])})}catch(e){}
+    try{if(c.branding.appName){document.title=c.branding.appName;var b=document.querySelector('.bt');if(b)b.textContent=c.branding.appName}if(c.branding.subtitle){var bs=document.querySelector('.bs');if(bs)bs.textContent=c.branding.subtitle}if(c.branding.tagline){var tg=document.querySelector('.ytag');if(tg)tg.textContent=c.branding.tagline}}catch(e){}
+    try{Object.keys(c.ui.text||{}).forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=c.ui.text[id]})}catch(e){}
+    try{HIDE_IDS.forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=(c.ui.hiddenIds||[]).indexOf(id)>=0?'none':''})}catch(e){}
+    window.YERAL_CONFIG=c;window.YERAL_HLS_OVERRIDES=c.playback&&c.playback.hls?c.playback.hls:{};
+    try{(c.network.preconnectHosts||[]).forEach(function(h){var l=document.createElement('link');l.rel='preconnect';l.href='https://'+h;l.crossOrigin='anonymous';document.head.appendChild(l)})}catch(e){}
+    try{(c.network.dnsPrefetchHosts||[]).forEach(function(h){var l=document.createElement('link');l.rel='dns-prefetch';l.href='https://'+h;document.head.appendChild(l)})}catch(e){}
+    try{console.info('[YERAL] Configuración remota aplicada:',c.revision)}catch(e){}
+  }
+  var cached=clean(readCache());if(cached)apply(cached);
+  async function get(url){var ac=typeof AbortController!=='undefined'?new AbortController():null;var timer=ac?setTimeout(function(){ac.abort()},7000):null;try{var r=await fetch(url+(url.indexOf('?')>=0?'&':'?')+'_='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'},signal:ac?ac.signal:undefined});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{if(timer)clearTimeout(timer)}}
+  async function load(){for(var i=0;i<URLS.length;i++){try{var c=clean(await get(URLS[i]));if(!c)throw Error('Configuración no válida');var prev=readCache();if(!prev||String(prev.revision)!==c.revision){try{localStorage.setItem(STORE,JSON.stringify(c))}catch(e){}}apply(c);return}catch(e){}}if(!cached)console.warn('[YERAL] No se pudo consultar remote-config.json; se mantienen los valores internos.')}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
+})();
+</script>
+
 </body>
 </html>

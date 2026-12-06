@@ -1,0 +1,46 @@
+YERAL-PRO — CONFIGURACIÓN REMOTA (SIN RECOMPILAR APK)
+=====================================================
+
+ARCHIVO QUE DEBES EDITAR EN GITHUB: remote-config.json
+Repositorio previsto: GLYSTV/yeral-Pro, rama main. Si tu repositorio usa otro nombre, cambia la URL raw de index.html y la ruta del documento.
+
+CÓMO SE APLICAN LOS CAMBIOS
+1. Edita remote-config.json en GitHub y pulsa Commit changes.
+2. Cierra YERAL-PRO completamente en el televisor (Salir/Forzar detención).
+3. Abre YERAL-PRO de nuevo. Al iniciar consulta GitHub y aplica la configuración.
+4. Si no hay Internet o GitHub no responde, conserva la última configuración válida.
+5. No hace falta pulsar Actions ni generar una APK para los campos que aparecen en esta lista.
+No se compila ni instala una APK nueva para los campos admitidos aquí.
+
+CAMPOS ADMITIDOS
+- revision: texto único; cámbialo en cada modificación (por ejemplo "2", "3", "4").
+- branding.appName: nombre mostrado en el título y marca principal.
+- branding.subtitle: subtítulo de inicio de sesión.
+- branding.tagline: texto breve de la cabecera de inicio.
+- theme: colores CSS admitidos: --s, --s2, --s3, --s4, --b, --b2, --t, --m, --gold, --red.
+- ui.hiddenIds: ocultar secciones admitidas: qrbox, ybar, hch, featuredModal, hRep, hMus, hRadio, hMovie, hSeries, fastFilters.
+- ui.text: textos admitidos: stH, yuCheckButton, yuCheckStatus.
+- network.preconnectHosts / dnsPrefetchHosts: dominios sin https://; son sugerencias de preconexión DNS, NO cambian el servidor DNS del sistema Android.
+- La configuración remota se consulta al iniciar la interfaz; para verla, cierra YERAL-PRO por completo y vuelve a abrirla. No fuerza un reinicio del sistema Android.
+- playback.hls: ajustes HLS numéricos/booleanos permitidos; el reproductor aplica los valores al crear HLS.js.
+
+EJEMPLO DE CAMBIO
+"revision": "2",
+"theme": { "--b": "#e32636", "--b2": "#ff4050", "--s": "#070b14" }
+
+IMPORTANTE: NO pongas usuarios, contraseñas, listas privadas, tokens ni claves en este archivo.
+El archivo está pensado para opciones públicas de interfaz y reproducción.
+
+LÍMITES
+La configuración remota puede cambiar colores, marca, textos permitidos, visibilidad de algunas secciones, preconexiones y parámetros HLS. Cambios estructurales de pantallas, nuevos botones/funciones, código Android/Java, permisos, reproductores nativos, icono, firma y versión de APK requieren modificar el proyecto y compilar una nueva APK.
+Android no permite que una página web fuerce el servidor DNS del dispositivo; preconnect/dns-prefetch solo anticipan conexiones/resolución de dominios.
+
+PUBLICACIÓN AUTOMÁTICA DE LA INTERFAZ WEB
+- El proyecto incluye .github/workflows/publish-ui.yml y .github/workflows/build.yml.
+- tools/protect.mjs está en la ruta que espera build-yeral.sh y protege el HTML antes de empaquetarlo en la APK.
+- Al hacer commit en main de index.html, remote.html, remote-config.json o los recursos indicados, GitHub Actions publica el sitio en GitHub Pages.
+- La primera vez, entra en Settings > Pages y selecciona GitHub Actions como fuente de publicación si GitHub todavía lo solicita.
+- Este flujo publica la interfaz web; NO compila ni instala una APK.
+- build.yml sigue siendo el flujo separado para compilar la APK (se ejecuta manualmente desde Actions).
+- Firma: admite KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS y KEY_PASSWORD. También acepta el secreto antiguo YERAL_KEYSTORE_B64; si solo usas ese secreto antiguo, la contraseña/alias predeterminados son android / androiddebugkey.
+- Si ya tienes una APK instalada, conserva exactamente el mismo keystore, alias y contraseñas para que Android permita actualizarla encima.

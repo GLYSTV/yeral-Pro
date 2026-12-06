@@ -129,3 +129,21 @@ v27 - Velocidad ULTRA y sin QR
 - Preconexion a los servidores guardados; hls.js, ExoPlayer (perfil "Ultra (mas rapido)" por defecto), VLC y MPV con arranque mas agil.
 - QR oculto: la TV se maneja con el control remoto. No se carga peerjs/qrcode. Para volver a mostrarlo: quitar la regla #qrbox{display:none} y definir window.YERAL_SHOW_QR=true.
 - Si la conexion es inestable: Opciones > Buffer > Normal o Estable.
+
+
+CONFIGURACIÓN REMOTA DESDE GITHUB
+- remote-config.json se consulta al iniciar la aplicación.
+- Permite cambiar opciones admitidas sin recompilar la APK.
+- Mantiene la última configuración válida si no hay conexión.
+- No ejecuta JavaScript descargado; solo acepta campos permitidos.
+- Ver CONFIGURACION-REMOTA.txt para instrucciones y límites.
+
+
+REVISIÓN FINAL DEL PAQUETE (2026-12-05)
+- Se añadió tools/protect.mjs en la ruta que utiliza build-yeral.sh; la protección del HTML ya no queda omitida por una ruta incorrecta.
+- El workflow de APK admite KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS y KEY_PASSWORD, además del secreto heredado YERAL_KEYSTORE_B64.
+- La firma configurada en Gradle toma la contraseña y el alias desde variables de entorno. Mantener la misma clave es obligatorio para actualizar la APK instalada.
+- publish-ui.yml publica la interfaz en GitHub Pages; build.yml compila la APK manualmente. Son flujos distintos.
+- remote-config.json puede cambiar solo los campos permitidos descritos en CONFIGURACION-REMOTA.txt. No puede añadir pantallas, funciones nativas, cambiar permisos ni sustituir el reproductor sin compilar una APK.
+- Para aplicar configuración remota: editar remote-config.json en la rama main y cerrar/abrir YERAL-PRO con conexión a Internet.
+- La configuración de preconnect/dns-prefetch no cambia los DNS del sistema Android.

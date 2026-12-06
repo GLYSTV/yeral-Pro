@@ -5,6 +5,7 @@ set -euo pipefail
 rm -rf www android
 mkdir www
 cp index.html www/
+[ -f remote-config.json ] && cp remote-config.json www/remote-config.json
 # Versión real = número de la build (run_number de GitHub). Así la app instalada sabe qué versión es y deja de pedir actualizar.
 if [ -n "${BUILD_NUMBER:-}" ]; then
   VLABEL="v1.$(printf '%02d' $((BUILD_NUMBER-100))) · build ${BUILD_NUMBER}"
@@ -3597,9 +3598,9 @@ android {
     signingConfigs {
         debug {
             storeFile file(System.getenv('YERAL_KEYSTORE'))
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            storePassword System.getenv('YERAL_KEYSTORE_PASSWORD') ?: 'android'
+            keyAlias System.getenv('YERAL_KEY_ALIAS') ?: 'androiddebugkey'
+            keyPassword System.getenv('YERAL_KEY_PASSWORD') ?: (System.getenv('YERAL_KEYSTORE_PASSWORD') ?: 'android')
         }
     }
 }
