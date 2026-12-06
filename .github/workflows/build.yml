@@ -49,20 +49,28 @@ jobs:
 
       - name: Restaurar firma fija de la APK
         env:
-          KS_B64: ${{ secrets.YERAL_KEYSTORE_B64 }}
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 || secrets.YERAL_KEYSTORE_B64 }}
+          KS_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KS_B64" ]; then
-            echo "::error::Falta el secreto YERAL_KEYSTORE_B64. Sin él cada APK queda con otra firma y Android no deja actualizar. Crea el secreto y vuelve a ejecutar."
+            echo "::error::Falta KEYSTORE_BASE64 (o el secreto antiguo YERAL_KEYSTORE_B64)."
             exit 1
           fi
-          # Quita espacios, saltos de línea y restos del prompt de Termux (~ $) por si se pegaron.
-          printf '%s' "$KS_B64" | tr -d ' \r\n~$' | base64 -d > "$RUNNER_TEMP/yeral.keystore"
-          keytool -list -v -keystore "$RUNNER_TEMP/yeral.keystore" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/ks.txt" \
-            || { echo "::error::No se pudo leer la clave. El secreto está incompleto o dañado: vuelve a generarlo con base64 -w0."; exit 1; }
-          KS_FP=$(grep 'SHA256:' "$RUNNER_TEMP/ks.txt" | head -1 | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
+          printf '%s' "$KS_B64" | tr -d ' \r\n~$' | base64 -d > "$RUNNER_TEMP/yeral.keystore" || { echo "::error::KEYSTORE_BASE64 no es Base64 válido."; exit 1; }
+          KS_STORE_PASS="${KS_STORE_PASS:-android}"
+          KS_ALIAS="${KS_ALIAS:-androiddebugkey}"
+          KS_KEY_PASS="${KS_KEY_PASS:-$KS_STORE_PASS}"
+          keytool -list -keystore "$RUNNER_TEMP/yeral.keystore" -storepass "$KS_STORE_PASS" -alias "$KS_ALIAS" > "$RUNNER_TEMP/ks.txt" \
+            || { echo "::error::No se pudo leer el keystore. Revisa KEYSTORE_PASSWORD y KEY_ALIAS."; exit 1; }
+          KS_FP=$(keytool -list -v -keystore "$RUNNER_TEMP/yeral.keystore" -storepass "$KS_STORE_PASS" -alias "$KS_ALIAS" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
           echo "Huella SHA-256 de la clave fija: $KS_FP"
           echo "KS_FP=$KS_FP" >> "$GITHUB_ENV"
           echo "YERAL_KEYSTORE=$RUNNER_TEMP/yeral.keystore" >> "$GITHUB_ENV"
+          echo "YERAL_KEYSTORE_PASSWORD=$KS_STORE_PASS" >> "$GITHUB_ENV"
+          echo "YERAL_KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+          echo "YERAL_KEY_PASSWORD=$KS_KEY_PASS" >> "$GITHUB_ENV"
           mkdir -p ~/.android && cp "$RUNNER_TEMP/yeral.keystore" ~/.android/debug.keystore
 
       - name: Compilar YERAL-PRO

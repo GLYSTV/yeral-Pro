@@ -1,0 +1,60 @@
+name: YERAL-PRO - Publicar interfaz web
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'remote.html'
+      - 'remote-config.json'
+      - 'logo.png'
+      - 'banner.png'
+      - 'icono.png'
+      - 'icono.svg'
+      - 'fonts/**'
+      - '.github/workflows/publish-ui.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: yeral-pro-pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publicar interfaz en GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar archivos web
+        run: |
+          test -f index.html || { echo 'No se encontró index.html en la raíz del repositorio.'; exit 1; }
+          test -f remote-config.json || { echo 'No se encontró remote-config.json en la raíz del repositorio.'; exit 1; }
+          python3 -m json.tool remote-config.json > /dev/null
+          mkdir -p _site
+          cp index.html remote.html remote-config.json _site/ 2>/dev/null || true
+          cp logo.png banner.png icono.png icono.svg _site/ 2>/dev/null || true
+          if [ -d fonts ]; then cp -R fonts _site/; fi
+          touch _site/.nojekyll
+
+      - name: Subir sitio web
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar sitio web
+        id: deployment
+        uses: actions/deploy-pages@v4
