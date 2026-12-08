@@ -3743,6 +3743,31 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     try { call(ijkMp, "setOption", Integer.valueOf(cat), name, v); } catch (Throwable t) { /* opcional */ }
   }
 
+  /* Búfer de IJK según Opciones → Buffer (0 Ultra, 1 Normal, 2 Estable) y según sea TV en vivo o película/serie.
+     En películas y series la cola llega a 16/32/64 MB; en vivo se mantiene corta para no atrasar el canal.
+     Las marcas "high-water" definen cuánto junta antes de arrancar y después de un corte. */
+  private void ijkBufferOptions() {
+    int p = getSharedPreferences("yeral_prefs", MODE_PRIVATE).getInt("buffer", 0);
+    if (p < 0 || p > 2) p = 0;
+    final long MB = 1024L * 1024L;
+    long maxBytes; int minFrames, hwFirst, hwNext, hwLast;
+    if (isLive) {
+      long[] mb = {8, 12, 24};
+      int[] mf = {100, 250, 600}, f = {100, 200, 500}, n = {500, 1000, 2000}, l = {2000, 3000, 6000};
+      maxBytes = mb[p] * MB; minFrames = mf[p]; hwFirst = f[p]; hwNext = n[p]; hwLast = l[p];
+    } else {
+      long[] mb = {16, 32, 64};
+      int[] f = {100, 300, 800}, n = {1000, 2000, 3000}, l = {3000, 6000, 10000};
+      maxBytes = mb[p] * MB; minFrames = 50000; hwFirst = f[p]; hwNext = n[p]; hwLast = l[p];
+    }
+    ijkOpt(4, "infbuf", 0);
+    ijkOpt(4, "min-frames", minFrames);
+    ijkOpt(4, "max-buffer-size", maxBytes);
+    ijkOpt(4, "first-high-water-mark-ms", hwFirst);
+    ijkOpt(4, "next-high-water-mark-ms", hwNext);
+    ijkOpt(4, "last-high-water-mark-ms", hwLast);
+  }
+
   private void startIjk() throws Exception {
     ijkPrepared = false; ijkErr = false; ijkDone = false; ijkStartCalled = false;
     ijkVw = 0; ijkVh = 0;
@@ -3753,6 +3778,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     ijkOpt(4, "framedrop", 1);
     ijkOpt(4, "start-on-prepared", 0);
     ijkOpt(4, "packet-buffering", 1);
+    ijkBufferOptions();                      /* búfer según perfil y tipo de contenido */
     ijkOpt(4, "opensles", 0);
     ijkOptS(1, "user_agent", UA);
     ijkOpt(1, "reconnect", 1);
