@@ -874,7 +874,7 @@ function liveCacheBuild(c,u,p){
 return c.c.map(function(r){
 var b=c.s+'/live/'+encodeURIComponent(u)+'/'+encodeURIComponent(p)+'/'+r[3],urls=[];
 if(r[4])urls.push(r[4]);
-c.f.forEach(function(e){var x=b+'.'+e;if(urls.indexOf(x)<0)urls.push(x)});
+c.f.slice().sort(function(a,z){return (a==='ts'?0:1)-(z==='ts'?0:1)}).forEach(function(e){var x=b+'.'+e;if(urls.indexOf(x)<0)urls.push(x)});
 return{name:r[0],group:c.g[r[1]]||'Sin categoría',logo:r[2],url:urls[0],urls:urls,sid:r[3]}})
 }
 async function loadXtream(ss){
@@ -893,6 +893,8 @@ var rawAllowed=d.user_info.allowed_output_formats;
 var allowed=(Array.isArray(rawAllowed)?rawAllowed:[]).map(function(x){return String(x).toLowerCase().replace(/^\./,'')});
 var fmts=allowed.length?allowed.filter(function(x){return x==='m3u8'||x==='ts'}):['m3u8','ts'];
 if(!fmts.length)fmts=['m3u8','ts'];
+/* Como ULTRA4K: TS primero (flujo directo, máxima calidad); M3U8 queda de respaldo */
+fmts=fmts.slice().sort(function(a,b){return (a==='ts'?0:1)-(b==='ts'?0:1)});
 var __rows=[],__groups=[],__gi={};
 var __out=ls.map(function(c){
 var b=ss.s+'/live/'+encodeURIComponent(ss.u)+'/'+encodeURIComponent(ss.p)+'/'+c.stream_id;

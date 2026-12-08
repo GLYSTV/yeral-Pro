@@ -2869,6 +2869,7 @@ public class PlayerActivity extends Activity {
     it.add("Reproducir con IJK"); ac.add(() -> launchAlt("ijk"));
     it.add("Reproducir con VLC"); ac.add(() -> launchAlt("vlc"));
     it.add("Reproducir con MPV"); ac.add(() -> launchAlt("mpv"));
+    if (url != null && url.contains("/live/")) { it.add("Formato del canal"); ac.add(() -> pickFormat()); }
     new SideMenu(this)
         .setTitle("Ajustes")
         .setItems(it.toArray(new String[0]), (d, w) -> {
@@ -3565,6 +3566,19 @@ public class PlayerActivity extends Activity {
     if (info.contains("DECOD"))
       return "\nCódec de vídeo o audio no soportado.";
     return "";
+  }
+
+  /* Elegir a mano TS (máxima calidad), M3U8 (HLS) o MP4 para el canal en vivo */
+  private void pickFormat() {
+    final String[] ex = {"ts", "m3u8", "mp4"};
+    new SideMenu(this).setTitle("Formato del canal")
+        .setItems(new String[]{"TS (máxima calidad)", "M3U8 (HLS)", "MP4"}, (d, w) -> {
+          url = url.replaceAll("\\.(m3u8|ts|mp4|mkv)(\\?.*)?$", "." + ex[w] + "$2");
+          prefDone = true;
+          retried = true;
+          say("Probando " + ex[w].toUpperCase() + "…");
+          start();
+        }).show();
   }
 
   private void start() {
