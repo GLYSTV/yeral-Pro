@@ -82,6 +82,8 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(RemoteSetupPlugin.class);
     registerPlugin(ApkUpdaterPlugin.class);
     super.onCreate(savedInstanceState);
+    /* Evita el protector de pantalla de Google TV (Ambient) mientras se ve un canal en la ventana principal */
+    getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     try {
       String last = crashSp.getString("last", "");
       if (!last.isEmpty()) {
