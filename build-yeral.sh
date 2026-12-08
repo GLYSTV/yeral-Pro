@@ -2419,9 +2419,9 @@ public class PlayerActivity extends Activity {
     it.add("Temporizador para dormir"); ac.add(() -> pickSleep());
     it.add("Salto: " + (skipMs / 1000) + " s"); ac.add(() -> pickSkip());
     it.add("Buffer: " + BUF_NAMES[bufferProfile()]); ac.add(() -> pickBuffer());
+    it.add("Reproducir con IJK"); ac.add(() -> launchAlt("ijk"));
     it.add("Reproducir con VLC"); ac.add(() -> launchAlt("vlc"));
     it.add("Reproducir con MPV"); ac.add(() -> launchAlt("mpv"));
-    it.add("Reproducir con IJK"); ac.add(() -> launchAlt("ijk"));
     new SideMenu(this)
         .setTitle("Ajustes")
         .setItems(it.toArray(new String[0]), (d, w) -> {
