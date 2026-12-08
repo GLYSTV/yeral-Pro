@@ -798,7 +798,7 @@ public class NativePlayerPlugin extends Plugin {
   private String preferFormat(String u) {
     try {
       String h = android.net.Uri.parse(u).getHost();
-      String pref = h == null ? "" : getActivity().getSharedPreferences("yeral_prefs", android.content.Context.MODE_PRIVATE).getString("fmt_" + h, "");
+      String pref = h == null ? "" : getActivity().getSharedPreferences("yeral_prefs", android.content.Context.MODE_PRIVATE).getString("fmt2_" + h, "");
       String x = extOf(u).toLowerCase(java.util.Locale.ROOT);
       if (!pref.isEmpty() && (x.equals("m3u8") || x.equals("ts")) && !x.equals(pref)) {
         String alt = altUrl(u);
@@ -814,7 +814,7 @@ public class NativePlayerPlugin extends Plugin {
       String x = extOf(u).toLowerCase(java.util.Locale.ROOT);
       String h = android.net.Uri.parse(u).getHost();
       if (h != null && (x.equals("m3u8") || x.equals("ts")))
-        getActivity().getSharedPreferences("yeral_prefs", android.content.Context.MODE_PRIVATE).edit().putString("fmt_" + h, x).apply();
+        getActivity().getSharedPreferences("yeral_prefs", android.content.Context.MODE_PRIVATE).edit().putString("fmt2_" + h, x).apply();
     } catch (Exception ex) { /* opcional */ }
   }
 
@@ -2011,6 +2011,13 @@ public class PlayerActivity extends Activity {
 
     pv.setPlayer(player);
     NetKit.maxQuality(player);
+    /* Muestra la resolución real y el formato en pantalla al empezar a reproducir */
+    player.addListener(new Player.Listener() {
+      @Override
+      public void onVideoSizeChanged(androidx.media3.common.VideoSize vs) {
+        if (vs.height > 0) say(vs.width + "x" + vs.height + " · " + extOf(url).toUpperCase(java.util.Locale.ROOT) + " · ExoPlayer");
+      }
+    });
 
     /* Recuerda el idioma de audio y subtítulos elegido la última vez */
     try {
@@ -3255,14 +3262,14 @@ public class PlayerActivity extends Activity {
       String x = extOf(url).toLowerCase(java.util.Locale.ROOT);
       String h = android.net.Uri.parse(url).getHost();
       if (h != null && (x.equals("m3u8") || x.equals("ts")))
-        getSharedPreferences("yeral_prefs", MODE_PRIVATE).edit().putString("fmt_" + h, x).apply();
+        getSharedPreferences("yeral_prefs", MODE_PRIVATE).edit().putString("fmt2_" + h, x).apply();
     } catch (Exception ex) { /* opcional */ }
   }
 
   private String preferFormat(String u) {
     try {
       String h = android.net.Uri.parse(u).getHost();
-      String pref = h == null ? "" : getSharedPreferences("yeral_prefs", MODE_PRIVATE).getString("fmt_" + h, "");
+      String pref = h == null ? "" : getSharedPreferences("yeral_prefs", MODE_PRIVATE).getString("fmt2_" + h, "");
       String x = extOf(u).toLowerCase(java.util.Locale.ROOT);
       if (!pref.isEmpty() && (x.equals("m3u8") || x.equals("ts")) && !x.equals(pref)) {
         String alt = altUrl(u);
