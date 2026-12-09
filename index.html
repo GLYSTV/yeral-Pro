@@ -1150,9 +1150,24 @@ if(!f&&mode!='live'&&!S.sess.m3u)f=S.cats.filter(function(c){return c.id==='__al
 if(f)selCat(f)
 }
 var GNC={};function gn(x,c){if(c.id!=='__all')return c.name;var m=GNC[S.mode];if(!m||m.src!==CC[S.mode]){m={src:CC[S.mode],map:{}};(CC[S.mode]||[]).forEach(function(k){m.map[k.id]=k.name});GNC[S.mode]=m}return m.map[String(x.category_id)]||''}
+async function fetchAllItems(mode){
+var act=mode=='vod'?'get_vod_streams':'get_series',idk=mode=='vod'?'stream_id':'series_id',l=null,err=null;
+try{l=await api(act,'')}catch(e){err=e;l=null}
+if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}).filter(function(x){return x&&typeof x=='object'&&x[idk]!=null}):[];
+if(l.length)return l;
+/* El servidor no entrega la lista completa de una vez (vacía o con error): se arma TODO carpeta por carpeta */
+var cats=CC[mode];
+if(!Array.isArray(cats)){var rc=await api(mode=='vod'?'get_vod_categories':'get_series_categories');cats=Array.isArray(rc)?rc.map(function(c){return{id:String(c.category_id),name:c.category_name}}):[];CC[mode]=cats}
+cats=cats.filter(function(c){return c&&c.id!==''&&!hidden(mode,c.name)});
+var out=[],seen={},i=0;
+async function w(){while(i<cats.length){var c=cats[i++];try{var r=await api(act,'&category_id='+enc(c.id));if(!Array.isArray(r))r=(r&&typeof r=='object')?Object.keys(r).map(function(q){return r[q]}):[];r.forEach(function(x){if(x&&x[idk]!=null&&!seen[x[idk]]){seen[x[idk]]=1;out.push(x)}})}catch(e){err=e}}}
+await Promise.all([w(),w(),w(),w()]);
+if(!out.length&&err)throw err;
+return out}
+window.fetchAllItems=fetchAllItems;
 async function loadNewest(c){var mode=S.mode,k=mode+':__all',ac={id:'__all',name:'TODO'};
 if(!SC[k]){S.items=[];renderBr();$('ls').innerHTML='<div class="note">Cargando…</div>';$('fastMeta').textContent='Cargando…';
-var l=await api(mode=='vod'?'get_vod_streams':'get_series','');if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
+var l=await fetchAllItems(mode);if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
 SC[k]=l.map(function(x){return mode=='vod'?{name:x.name,group:gn(x,ac),logo:x.stream_icon||'',type:'vod',vid:x.stream_id,rt:x.rating,year:x.year||x.releaseDate||x.releasedate||'',added:x.added||x.last_modified||x.added_at||'',genre:x.genre||'',language:x.language||x.audio||'',url:S.sess.s+'/movie/'+enc(S.sess.u)+'/'+enc(S.sess.p)+'/'+x.stream_id+'.'+(x.container_extension||'mp4')}:{name:x.name,group:gn(x,ac),logo:x.cover||'',type:'series',series_id:x.series_id,year:x.year||x.releaseDate||x.releasedate||'',added:x.last_modified||x.added||'',genre:x.genre||'',language:x.language||x.audio||''}})}
 var arr=(SC[k]||[]).slice().sort(function(a,b){return (homeAddedTime(b)-homeAddedTime(a))||((+(b.vid||b.series_id)||0)-(+(a.vid||a.series_id)||0))});
 return arr.slice(0,300)}
@@ -1162,7 +1177,7 @@ try{
 if(c.id==='__cw')S.items=cwItems();else if(c.id==='__rec')S.items=S.rec;else if(c.id==='__new'){var nl=await loadNewest(c);if(S.cat!==c.id)return;S.items=nl;S.viewKey='';c.n=nl.length}else if(c.id==='__fav')S.items=S.fav.slice();else if(c.id==='__fav_live')S.items=S.fav.filter(function(x){return x.type==='live'});else if(c.id==='__fav_vod')S.items=S.fav.filter(function(x){return x.type==='vod'});else if(c.id==='__fav_series')S.items=S.fav.filter(function(x){return x.type==='series'});
 else if(S.mode=='live')S.items=c.id===''?S.chs:S.chs.filter(function(x){return x.group===c.id});
 else{S.items=[];renderBr();var k=S.mode+':'+c.id;
-if(!SC[k]){$('ls').innerHTML='<div class="note">Cargando…</div>';$('fastMeta').textContent='Cargando…';if(c.id==='__all')toast('Cargando todo el contenido…');var l=await api(S.mode=='vod'?'get_vod_streams':'get_series',c.id==='__all'?'':'&category_id='+enc(c.id));if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
+if(!SC[k]){$('ls').innerHTML='<div class="note">Cargando…</div>';$('fastMeta').textContent='Cargando…';if(c.id==='__all')toast('Cargando todo el contenido…');var l=c.id==='__all'?await fetchAllItems(S.mode):await api(S.mode=='vod'?'get_vod_streams':'get_series','&category_id='+enc(c.id));if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
 SC[k]=l.map(function(x){return S.mode=='vod'?{name:x.name,group:gn(x,c),logo:x.stream_icon||'',type:'vod',vid:x.stream_id,rt:x.rating,year:x.year||x.releaseDate||x.releasedate||'',added:x.added||x.last_modified||x.added_at||'',genre:x.genre||'',language:x.language||x.audio||'',url:S.sess.s+'/movie/'+enc(S.sess.u)+'/'+enc(S.sess.p)+'/'+x.stream_id+'.'+(x.container_extension||'mp4')}:{name:x.name,group:gn(x,c),logo:x.cover||'',type:'series',series_id:x.series_id,year:x.year||x.releaseDate||x.releasedate||'',genre:x.genre||'',language:x.language||x.audio||''}})}
 if(S.cat!==c.id)return;S.items=(S.mode=='vod'&&/estrenos\s*2026/i.test(c.name||'')&&SC[k].length>30)?SC[k].slice(30).concat(SC[k].slice(0,30)):SC[k];S.viewKey='';if(c.id==='__all')c.n=SC[k].length}
 }catch(e){S.items=[];toast('Error cargando carpeta: '+((e&&e.message)||''))}
@@ -1960,7 +1975,7 @@ return SC[(k=='vod'?'vod':'series')+':__all']||[]}
 async function gsLoad(k){if(S.sess&&S.sess.m3u)return;var m=k=='vod'?'vod':'series',key=m+':__all';
 if(SC[key]||GS.ld[k]==1)return;GS.ld[k]=1;gsRender();
 try{if(!CC[m])CC[m]=(await api(m=='vod'?'get_vod_categories':'get_series_categories')).map(function(c){return{id:String(c.category_id),name:c.category_name}});
-var l=await api(m=='vod'?'get_vod_streams':'get_series','');if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
+var l=await fetchAllItems(m);if(!Array.isArray(l))l=(l&&typeof l=='object')?Object.keys(l).map(function(q){return l[q]}):[];
 var cn={};CC[m].forEach(function(c){cn[c.id]=c.name});
 SC[key]=l.map(function(x){var g=cn[String(x.category_id)]||'';return m=='vod'?{name:x.name,group:g,logo:x.stream_icon||'',type:'vod',vid:x.stream_id,rt:x.rating,url:S.sess.s+'/movie/'+enc(S.sess.u)+'/'+enc(S.sess.p)+'/'+x.stream_id+'.'+(x.container_extension||'mp4')}:{name:x.name,group:g,logo:x.cover||'',type:'series',series_id:x.series_id}});GS.ld[k]=2}
 catch(e){GS.ld[k]=3}
