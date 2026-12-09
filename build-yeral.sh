@@ -3824,7 +3824,12 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   private SurfaceView sv;
   private LinearLayout ovl;
   private TextView tTitle, tEngine, tStatus, tTime, tHint;
-  private ProgressBar bar;
+  private android.widget.SeekBar bar;
+  private LinearLayout btns;
+  private boolean userSeek = false;
+  private long curLen = 0;
+  private int rateIdx = 2;
+  private static final float[] RATES = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
 
   private String[] urls = new String[0];
   private String title = "";
@@ -4013,17 +4018,55 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     View spacer = new View(this);
     ovl.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
 
-    bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+    /* Barra de progreso TÁCTIL: se puede arrastrar para adelantar/atrasar (como en VLC/ExoPlayer) */
+    bar = new android.widget.SeekBar(this);
     bar.setMax(1000);
     try { bar.getProgressDrawable().setColorFilter(ACCENT, PorterDuff.Mode.SRC_IN); } catch (Throwable t) { /* opcional */ }
-    ovl.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * dn)));
+    try { bar.getThumb().setColorFilter(ACCENT, PorterDuff.Mode.SRC_IN); } catch (Throwable t) { /* opcional */ }
+    bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+      @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean fromUser) {
+        if (fromUser && curLen > 0) tTime.setText(fmt(curLen * p / 1000) + " / " + fmt(curLen));
+      }
+      @Override public void onStartTrackingTouch(android.widget.SeekBar s) {
+        userSeek = true;
+        h.removeCallbacks(hideOvl);
+      }
+      @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
+        userSeek = false;
+        if (curLen > 0 && started && !isLive) seekToMs(curLen * s.getProgress() / 1000);
+        showOvl();
+      }
+    });
+    ovl.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (34 * dn)));
     tTime = mkText(15, Color.WHITE);
     ovl.addView(tTime, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    /* Botones táctiles: ⏪10s · Pausa · 10s⏩ · Audio · Subtítulos · Aspecto · Velocidad */
+    btns = new LinearLayout(this);
+    btns.setOrientation(LinearLayout.HORIZONTAL);
+    btns.setGravity(Gravity.CENTER);
+    btns.addView(mkBtn("⏪ 10s", new Runnable() { @Override public void run() { seekBy(-10); } }));
+    btns.addView(mkBtn("⏯ Pausa", new Runnable() { @Override public void run() { togglePause(); } }));
+    btns.addView(mkBtn("10s ⏩", new Runnable() { @Override public void run() { seekBy(10); } }));
+    btns.addView(mkBtn("Audio", new Runnable() { @Override public void run() { cycleTrack(true); } }));
+    btns.addView(mkBtn("Subtítulos", new Runnable() { @Override public void run() { cycleTrack(false); } }));
+    btns.addView(mkBtn("Aspecto", new Runnable() { @Override public void run() { cycleAspect(); } }));
+    btns.addView(mkBtn("Velocidad", new Runnable() { @Override public void run() { cycleRate(); } }));
+    ovl.addView(btns, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
     tHint = mkText(12, Color.LTGRAY);
     tHint.setText("OK pausa · ◀ ▶ ±10 s · ▲ audio · ▼ subtítulos · MENÚ aspecto");
     ovl.addView(tHint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     root.addView(ovl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    /* Tocar la pantalla muestra u oculta los controles */
+    root.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        if (!started || finalFail || ovl == null) return;
+        if (ovl.getVisibility() == View.VISIBLE) { h.removeCallbacks(hideOvl); ovl.setVisibility(View.INVISIBLE); }
+        else showOvl();
+      }
+    });
 
     tStatus = mkText(18, Color.WHITE);
     tStatus.setGravity(Gravity.CENTER);
@@ -4036,8 +4079,30 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   }
 
   private final Runnable hideOvl = new Runnable() {
-    @Override public void run() { if (ovl != null && started) ovl.setVisibility(View.INVISIBLE); }
+    @Override public void run() { if (ovl != null && started && !userSeek) ovl.setVisibility(View.INVISIBLE); }
   };
+
+  private TextView mkBtn(String label, final Runnable action) {
+    final float dn = getResources().getDisplayMetrics().density;
+    TextView b = mkText(14, Color.WHITE);
+    b.setText(label);
+    b.setGravity(Gravity.CENTER);
+    b.setSingleLine(true);
+    b.setPadding((int) (12 * dn), (int) (9 * dn), (int) (12 * dn), (int) (9 * dn));
+    b.setBackgroundColor(Color.argb(110, 20, 20, 30));
+    b.setFocusable(false);
+    b.setClickable(true);
+    b.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        if (started && !finalFail) action.run();
+        showOvl();
+      }
+    });
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    lp.setMargins((int) (3 * dn), (int) (4 * dn), (int) (3 * dn), (int) (4 * dn));
+    b.setLayoutParams(lp);
+    return b;
+  }
 
   private void showOvl() {
     if (ovl == null) return;
@@ -4076,6 +4141,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     ovl.setVisibility(View.VISIBLE);
     bar.setProgress(0);
     tTime.setText("");
+    rateIdx = 2; userSeek = false; curLen = 0;
 
     if (sv != null) {
       try { sv.getHolder().removeCallback(this); root.removeView(sv); } catch (Throwable t) { /* ignorar */ }
@@ -4538,6 +4604,8 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
         len = d == null ? 0 : (long) (d * 1000);
       }
     } catch (Throwable t) { /* ignorar */ }
+    curLen = len;
+    if (userSeek) return; /* el usuario está arrastrando la barra: no pisar su posición */
     if (len > 0) {
       bar.setVisibility(View.VISIBLE);
       bar.setProgress((int) Math.min(1000, pos * 1000 / len));
@@ -4546,6 +4614,30 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
       bar.setVisibility(View.INVISIBLE);
       tTime.setText("EN VIVO");
     }
+  }
+
+  /* Salta a una posición absoluta (arrastre de la barra táctil) */
+  private void seekToMs(long ms) {
+    if (isLive) return;
+    ms = Math.max(0, ms);
+    try {
+      if (isIjk()) call(ijkMp, "seekTo", Long.valueOf(ms));
+      else if (isVlc()) call(vlcMp, "setTime", Long.valueOf(ms));
+      else mpvCmd("seek", String.format(java.util.Locale.US, "%.3f", ms / 1000.0), "absolute");
+    } catch (Throwable t) { say("No se pudo adelantar"); }
+  }
+
+  /* Velocidad de reproducción: 0.5x · 0.75x · 1x · 1.25x · 1.5x · 2x */
+  private void cycleRate() {
+    if (isLive) { say("Velocidad no disponible en directo"); return; }
+    rateIdx = (rateIdx + 1) % RATES.length;
+    float r = RATES[rateIdx];
+    try {
+      if (isIjk()) call(ijkMp, "setSpeed", Float.valueOf(r));
+      else if (isVlc()) call(vlcMp, "setRate", Float.valueOf(r));
+      else inv(mpvObj, mpvCls, "setPropertyString", "speed", String.valueOf(r));
+      say("Velocidad: " + (r == (int) r ? String.valueOf((int) r) : String.valueOf(r)) + "x");
+    } catch (Throwable t) { say("No se pudo cambiar la velocidad"); }
   }
 
   /* ===================== Control remoto ===================== */
