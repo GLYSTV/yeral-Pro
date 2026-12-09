@@ -3,8 +3,6 @@ name: YERAL-PRO - Publicar interfaz en GitHub Pages
 on:
   push:
     branches: [main, master]
-    paths:
-      - '**'
   workflow_dispatch:
 
 permissions:
@@ -17,12 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publish:
-    name: Publicar interfaz en GitHub Pages
+  build:
+    name: Preparar interfaz
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -33,15 +28,11 @@ jobs:
           if [ -f index.html ] && [ -f remote-config.json ]; then
             echo "Los archivos ya están en la raíz."
           elif [ -f yeral-Pro-main/index.html ] && [ -f yeral-Pro-main/remote-config.json ]; then
-            echo "Archivos encontrados dentro de yeral-Pro-main; preparando la raíz."
             cp -a yeral-Pro-main/. .
           else
-            echo "::error::No se encontraron index.html y remote-config.json ni en la raíz ni en yeral-Pro-main/."
-            echo "Sube el CONTENIDO de la carpeta del proyecto, no solamente una carpeta vacía."
+            echo "::error::No se encontraron index.html y remote-config.json."
             exit 1
           fi
-          test -f index.html
-          test -f remote-config.json
           python3 -m json.tool remote-config.json > /dev/null
 
       - name: Configurar GitHub Pages
@@ -62,7 +53,14 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    name: Publicar sitio web
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Publicar sitio web
         id: deployment
         uses: actions/deploy-pages@v4
-        
