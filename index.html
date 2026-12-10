@@ -3205,6 +3205,15 @@ html body #br .brtop .ib{background:#2a2d33!important;border-color:rgba(255,255,
 /* ===== BUSCADOR integrado arriba de la lista (igual que ULTRA4K): ya no flota en el centro ===== */
 #mid #se.on{position:static!important;top:auto!important;left:auto!important;transform:none!important;z-index:auto!important;display:block!important;width:100%!important;height:40px!important;flex:0 0 auto!important;margin:0!important;padding:0 14px!important;font-size:15px!important;border-radius:12px!important;box-sizing:border-box!important;box-shadow:none!important;border:1px solid var(--b2)!important}
 #mid #se.on:focus{outline:3px solid #ffffff!important;outline-offset:0!important;border-color:var(--b2)!important;box-shadow:0 0 0 6px rgba(90,170,255,.45)!important}
+/* ===== Botones del inicio (Canales, Movies, Series, Guía y sus botones laterales): un poco más pequeños ===== */
+@media(orientation:landscape),(min-width:701px){
+html body #home #tiles{top:17%!important;bottom:14%!important;width:min(32vw,440px)!important;gap:1.3vh 7px!important}
+}
+html body #home #tiles .tile[data-h=live],html body #home #tiles .tile[data-h=vod],html body #home #tiles .tile[data-h=series],html body #home #tiles .tile[data-h=guia]{border-radius:22px!important;border-width:2px!important}
+html body #home #tiles .tile .ti{width:clamp(24px,7.2vh,52px)!important;height:clamp(24px,7.2vh,52px)!important}
+html body #home #tiles .tile b{font-size:clamp(14px,4.1vh,30px)!important}
+html body #home #tiles .yrf{border-radius:22px!important;border-width:2px!important}
+html body #home #tiles .yrf svg{width:clamp(18px,6.2vh,36px)!important;height:clamp(18px,6.2vh,36px)!important}
 </style>
 <div id="lsModal" class="mod hide" role="dialog" aria-modal="true" aria-label="Mis listas" style="z-index:100000"><div class="lsbox"><h3>☰ Mis listas</h3><p>Guarda varias cuentas y cambia entre ellas sin borrar ninguna.</p><div id="lsList"></div><div class="lsrow"><button type="button" class="btn" id="lsAdd">＋ Agregar otra cuenta</button><button type="button" class="btn g" id="lsClose">Cerrar</button></div></div></div>
 <div id="m3uModal" class="mod hide" role="dialog" aria-modal="true" aria-label="Cargar lista M3U" style="z-index:100000"><div class="lsbox"><h3>Cargar lista M3U</h3><p>Pega la dirección de tu lista (.m3u).</p><input id="m3uName" placeholder="Nombre (opcional)" autocomplete="off" autocapitalize="off"><input id="m3uUrl" placeholder="http://servidor/lista.m3u" inputmode="url" autocomplete="off" autocapitalize="off"><div id="m3uErr"></div><div class="lsrow"><button type="button" class="btn" id="m3uGo">Cargar lista</button><button type="button" class="btn g" id="m3uCancel">Cancelar</button></div></div></div>
