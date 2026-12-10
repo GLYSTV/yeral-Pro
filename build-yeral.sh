@@ -4164,12 +4164,84 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   private int skipS = 10;
   private Runnable sleepR = null;
 
+  private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+
+  private class SideMenu {
+    private final android.content.Context c;
+    private String title = "";
+    private String[] items = new String[0];
+    private android.content.DialogInterface.OnClickListener l;
+    SideMenu(android.content.Context c) { this.c = c; }
+    SideMenu setTitle(String t) { title = t; return this; }
+    SideMenu setItems(String[] it, android.content.DialogInterface.OnClickListener l) { items = it; this.l = l; return this; }
+    void show() {
+      final android.app.Dialog dlg = new android.app.Dialog(c);
+      dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+      float dn = getResources().getDisplayMetrics().density;
+      android.widget.LinearLayout col = new android.widget.LinearLayout(c);
+      col.setOrientation(android.widget.LinearLayout.VERTICAL);
+      col.setBackgroundColor(Color.rgb(10,17,30));
+      TextView h = new TextView(c);
+      h.setText(title.toUpperCase());
+      h.setTextColor(ACCENT);
+      h.setTextSize(15);
+      h.setPadding((int) (20 * dn), (int) (18 * dn), (int) (20 * dn), (int) (12 * dn));
+      col.addView(h);
+      View line = new View(c);
+      line.setBackgroundColor(Color.rgb(30, 136, 255));
+      col.addView(line, new android.widget.LinearLayout.LayoutParams(-1, (int) (2 * dn)));
+      android.widget.LinearLayout box = new android.widget.LinearLayout(c);
+      box.setOrientation(android.widget.LinearLayout.VERTICAL);
+      android.widget.ScrollView sv = new android.widget.ScrollView(c);
+      sv.addView(box);
+      col.addView(sv, new android.widget.LinearLayout.LayoutParams(-1, -1));
+      TextView first = null;
+      for (int i = 0; i < items.length; i++) {
+        final int w = i;
+        final TextView t = new TextView(c);
+        if (items[i].startsWith("§")) {
+          t.setText(items[i].substring(1).toUpperCase());
+          t.setTextColor(ACCENT);
+          t.setTextSize(13);
+          t.setPadding((int) (20 * dn), (int) (16 * dn), (int) (20 * dn), (int) (6 * dn));
+          box.addView(t);
+          continue;
+        }
+        t.setText(items[i]);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(18);
+        t.setMinHeight(dp(56));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding((int) (20 * dn), (int) (10 * dn), (int) (20 * dn), (int) (10 * dn));
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setOnFocusChangeListener((view, f) ->
+            t.setBackgroundColor(f ? Color.rgb(30, 136, 255) : Color.TRANSPARENT));
+        t.setOnClickListener(view -> { dlg.dismiss(); if (l != null) l.onClick(dlg, w); });
+        box.addView(t);
+        if (first == null) first = t;
+      }
+      dlg.setOnDismissListener(d -> showOvl());
+      dlg.setContentView(col);
+      android.view.Window win = dlg.getWindow();
+      if (win != null) {
+        win.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        win.setGravity(Gravity.END | Gravity.TOP);
+        win.setLayout(Math.max(dp(300), Math.min(dp(420), (int) (getResources().getDisplayMetrics().widthPixels * 0.35f))),
+            WindowManager.LayoutParams.MATCH_PARENT);
+        win.setDimAmount(0.35f);
+        win.getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+      }
+      dlg.show();
+      if (first != null) first.requestFocus();
+    }
+  }
+
   private void pick(String titulo, String[] items, android.content.DialogInterface.OnClickListener l) {
-    android.app.AlertDialog.Builder bd = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK);
-    bd.setTitle(titulo);
-    bd.setItems(items, l);
-    bd.setOnDismissListener(d -> showOvl());
-    try { bd.show(); } catch (Throwable t) { /* ignorar */ }
+    h.removeCallbacks(hideOvl);
+    new SideMenu(this).setTitle(titulo).setItems(items, l).show();
   }
 
   private void openSettings() {
