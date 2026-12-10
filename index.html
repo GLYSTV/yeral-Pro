@@ -824,7 +824,7 @@ function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 NP=(NATIVE&&ld('pro_native',1)!==0)?NP:null;
 var AV=["😀","😎","🧑‍🚀","🦊","🐼","🦄","🐯","🤖"],CO=["#8b6cff","#22d3ee","#ffc247","#ff5c8a","#34d399","#fb923c"];
 var SP=/evento|event|deport|sport|⚽|⚾|🏀|🏈|🥊|🏎|ppv|ufc|nba|mlb|nfl|f[uú]tbol|liga|espn/i;
-var PG=1000;var S={mode:'live',cat:'',q:'',lim:PG,rn:0,items:[],viewIdx:[],viewKey:'',cats:[],prev:null,ep:false,chs:[],pf:ld('pro_pf',[{n:'Principal',a:'😎',c:CO[0]}]),pi:0,fav:[],rec:[],sess:ld('pro_sess',null),cur:null};
+var PG=60;var S={mode:'live',cat:'',q:'',lim:PG,rn:0,items:[],viewIdx:[],viewKey:'',cats:[],prev:null,ep:false,chs:[],pf:ld('pro_pf',[{n:'Principal',a:'😎',c:CO[0]}]),pi:0,fav:[],rec:[],sess:ld('pro_sess',null),cur:null};
 var CC={},SC={};var CN={};
 /* Conteo de contenido por carpeta (Películas/Series): una sola consulta por modo y sesión; se cuenta y se descarta. */
 function cnKey(mode){var s=S.sess;return s&&!s.m3u?mode+'|'+s.s+'|'+s.u:''}
