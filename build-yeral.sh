@@ -3823,7 +3823,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   private FrameLayout root;
   private SurfaceView sv;
   private LinearLayout ovl;
-  private TextView tTitle, tEngine, tStatus, tTime, tHint;
+  private TextView tTitle, tEngine, tStatus, tTime, tHint, tRemain, btnPlay;
   private android.widget.SeekBar bar;
   private LinearLayout btns;
   private boolean userSeek = false;
@@ -3994,6 +3994,18 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     return v;
   }
 
+  private static final int UI_VIOLET = Color.rgb(123, 77, 255);
+  private static final int UI_CYAN = Color.rgb(34, 211, 238);
+
+  private android.graphics.drawable.GradientDrawable shape(int fill, float radiusPx, int strokeColor, int strokePx, boolean oval) {
+    android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+    g.setShape(oval ? android.graphics.drawable.GradientDrawable.OVAL : android.graphics.drawable.GradientDrawable.RECTANGLE);
+    g.setColor(fill);
+    if (!oval) g.setCornerRadius(radiusPx);
+    if (strokePx > 0) g.setStroke(strokePx, strokeColor);
+    return g;
+  }
+
   private void buildUi() {
     final float dn = getResources().getDisplayMetrics().density;
     root = new FrameLayout(this);
@@ -4001,16 +4013,23 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
 
     ovl = new LinearLayout(this);
     ovl.setOrientation(LinearLayout.VERTICAL);
-    ovl.setPadding((int) (28 * dn), (int) (18 * dn), (int) (28 * dn), (int) (18 * dn));
+    ovl.setPadding((int) (16 * dn), (int) (10 * dn), (int) (16 * dn), (int) (12 * dn));
 
+    /* Cabecera: botón atrás circular + título (como ULTRA PRO+) y etiqueta del motor */
     LinearLayout top = new LinearLayout(this);
     top.setOrientation(LinearLayout.HORIZONTAL);
-    tTitle = mkText(20, Color.WHITE);
+    top.setGravity(Gravity.CENTER_VERTICAL);
+    TextView back = mkCircle("\u2190", 44, false, new Runnable() { @Override public void run() { finish(); } }, false);
+    top.addView(back);
+    tTitle = mkText(18, Color.WHITE);
     tTitle.setText(title);
     tTitle.setSingleLine(true);
-    top.addView(tTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-    tEngine = mkText(13, Color.WHITE);
-    tEngine.setBackgroundColor(ACCENT);
+    tTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    tl.setMargins((int) (12 * dn), 0, (int) (12 * dn), 0);
+    top.addView(tTitle, tl);
+    tEngine = mkText(12, Color.WHITE);
+    tEngine.setBackground(shape(Color.argb(200, 123, 77, 255), 12 * dn, 0, 0, false));
     tEngine.setPadding((int) (10 * dn), (int) (4 * dn), (int) (10 * dn), (int) (4 * dn));
     top.addView(tEngine, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     ovl.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -4018,14 +4037,36 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     View spacer = new View(this);
     ovl.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
 
-    /* Barra de progreso TÁCTIL: se puede arrastrar para adelantar/atrasar (como en VLC/ExoPlayer) */
+    /* Panel inferior redondeado (barra, tiempos y botones circulares) */
+    LinearLayout panel = new LinearLayout(this);
+    panel.setOrientation(LinearLayout.VERTICAL);
+    panel.setBackground(shape(Color.argb(235, 8, 7, 20), 22 * dn, Color.argb(90, 255, 255, 255), (int) Math.max(1, dn), false));
+    panel.setPadding((int) (18 * dn), (int) (10 * dn), (int) (18 * dn), (int) (10 * dn));
+
+    /* Barra TÁCTIL con pista gris y progreso de color (antes todo el fondo se pintaba del mismo color) */
     bar = new android.widget.SeekBar(this);
     bar.setMax(1000);
-    try { bar.getProgressDrawable().setColorFilter(ACCENT, PorterDuff.Mode.SRC_IN); } catch (Throwable t) { /* opcional */ }
-    try { bar.getThumb().setColorFilter(ACCENT, PorterDuff.Mode.SRC_IN); } catch (Throwable t) { /* opcional */ }
+    try {
+      android.graphics.drawable.GradientDrawable trk = shape(Color.argb(90, 255, 255, 255), 3 * dn, 0, 0, false);
+      trk.setSize(-1, (int) (5 * dn));
+      android.graphics.drawable.GradientDrawable prg = shape(UI_CYAN, 3 * dn, 0, 0, false);
+      prg.setSize(-1, (int) (5 * dn));
+      android.graphics.drawable.ClipDrawable clip = new android.graphics.drawable.ClipDrawable(prg, Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+      android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { trk, clip });
+      ld.setId(0, android.R.id.background);
+      ld.setId(1, android.R.id.progress);
+      bar.setProgressDrawable(ld);
+      android.graphics.drawable.GradientDrawable th = shape(Color.WHITE, 0, 0, 0, true);
+      th.setSize((int) (16 * dn), (int) (16 * dn));
+      bar.setThumb(th);
+    } catch (Throwable t) { /* opcional */ }
     bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
       @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean fromUser) {
-        if (fromUser && curLen > 0) tTime.setText(fmt(curLen * p / 1000) + " / " + fmt(curLen));
+        if (fromUser && curLen > 0) {
+          long cur = curLen * p / 1000;
+          tTime.setText(fmt(cur));
+          tRemain.setText("-" + fmt(Math.max(0, curLen - cur)));
+        }
       }
       @Override public void onStartTrackingTouch(android.widget.SeekBar s) {
         userSeek = true;
@@ -4037,25 +4078,38 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
         showOvl();
       }
     });
-    ovl.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (34 * dn)));
-    tTime = mkText(15, Color.WHITE);
-    ovl.addView(tTime, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    panel.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (30 * dn)));
 
-    /* Botones táctiles: ⏪10s · Pausa · 10s⏩ · Audio · Subtítulos · Aspecto · Velocidad */
+    LinearLayout times = new LinearLayout(this);
+    times.setOrientation(LinearLayout.HORIZONTAL);
+    tTime = mkText(13, Color.rgb(205, 210, 225));
+    tRemain = mkText(13, Color.rgb(205, 210, 225));
+    tRemain.setGravity(Gravity.RIGHT);
+    times.addView(tTime, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    times.addView(tRemain, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    panel.addView(times, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    /* Botones circulares: -10 s · Pausa/Play · +10 s · Ajustes (audio, subtítulos, aspecto, velocidad) */
     btns = new LinearLayout(this);
     btns.setOrientation(LinearLayout.HORIZONTAL);
     btns.setGravity(Gravity.CENTER);
-    btns.addView(mkBtn("⏪ 10s", new Runnable() { @Override public void run() { seekBy(-10); } }));
-    btns.addView(mkBtn("⏯ Pausa", new Runnable() { @Override public void run() { togglePause(); } }));
-    btns.addView(mkBtn("10s ⏩", new Runnable() { @Override public void run() { seekBy(10); } }));
-    btns.addView(mkBtn("Audio", new Runnable() { @Override public void run() { cycleTrack(true); } }));
-    btns.addView(mkBtn("Subtítulos", new Runnable() { @Override public void run() { cycleTrack(false); } }));
-    btns.addView(mkBtn("Aspecto", new Runnable() { @Override public void run() { cycleAspect(); } }));
-    btns.addView(mkBtn("Velocidad", new Runnable() { @Override public void run() { cycleRate(); } }));
-    ovl.addView(btns, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    btns.addView(mkCircle("\u21BA10", 46, false, new Runnable() { @Override public void run() { seekBy(-10); } }, true));
+    btnPlay = mkCircle("\u275A\u275A", 58, true, new Runnable() {
+      @Override public void run() {
+        togglePause();
+        h.postDelayed(new Runnable() { @Override public void run() { updatePlayIcon(); } }, 250);
+      }
+    }, true);
+    btns.addView(btnPlay);
+    btns.addView(mkCircle("10\u21BB", 46, false, new Runnable() { @Override public void run() { seekBy(10); } }, true));
+    btns.addView(mkCircle("\u2699", 46, false, new Runnable() { @Override public void run() { openSettings(); } }, true));
+    panel.addView(btns, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    ovl.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+    /* La ayuda de teclas del control remoto se mantiene pero oculta en pantalla */
     tHint = mkText(12, Color.LTGRAY);
-    tHint.setText("OK pausa · ◀ ▶ ±10 s · ▲ audio · ▼ subtítulos · MENÚ aspecto");
+    tHint.setText("OK pausa \u00B7 \u25C0 \u25B6 \u00B110 s \u00B7 \u25B2 audio \u00B7 \u25BC subt\u00EDtulos \u00B7 MEN\u00DA ajustes");
+    tHint.setVisibility(View.GONE);
     ovl.addView(tHint, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     root.addView(ovl, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -4068,10 +4122,10 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
       }
     });
 
-    tStatus = mkText(18, Color.WHITE);
+    tStatus = mkText(16, Color.WHITE);
     tStatus.setGravity(Gravity.CENTER);
-    tStatus.setBackgroundColor(Color.argb(190, 12, 10, 30));
-    tStatus.setPadding((int) (22 * dn), (int) (14 * dn), (int) (22 * dn), (int) (14 * dn));
+    tStatus.setBackground(shape(Color.argb(200, 12, 10, 30), 16 * dn, 0, 0, false));
+    tStatus.setPadding((int) (22 * dn), (int) (12 * dn), (int) (22 * dn), (int) (12 * dn));
     FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     sp.gravity = Gravity.CENTER;
     root.addView(tStatus, sp);
@@ -4082,26 +4136,64 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     @Override public void run() { if (ovl != null && started && !userSeek) ovl.setVisibility(View.INVISIBLE); }
   };
 
-  private TextView mkBtn(String label, final Runnable action) {
+  /* Botón circular (atrás, -10 s, pausa, +10 s, ajustes) */
+  private TextView mkCircle(String label, int sizeDp, boolean primary, final Runnable action, boolean needStarted) {
     final float dn = getResources().getDisplayMetrics().density;
-    TextView b = mkText(14, Color.WHITE);
+    final boolean ns = needStarted;
+    TextView b = new TextView(this);
     b.setText(label);
+    b.setTextColor(Color.WHITE);
+    b.setTextSize(primary ? 18 : 13);
     b.setGravity(Gravity.CENTER);
     b.setSingleLine(true);
-    b.setPadding((int) (12 * dn), (int) (9 * dn), (int) (12 * dn), (int) (9 * dn));
-    b.setBackgroundColor(Color.argb(110, 20, 20, 30));
+    b.setIncludeFontPadding(false);
+    b.setBackground(primary
+        ? shape(UI_VIOLET, 0, 0, 0, true)
+        : shape(Color.argb(150, 20, 22, 40), 0, Color.argb(110, 255, 255, 255), (int) Math.max(1, dn), true));
     b.setFocusable(false);
     b.setClickable(true);
     b.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) {
-        if (started && !finalFail) action.run();
+        if (!ns || (started && !finalFail)) action.run();
         showOvl();
       }
     });
-    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-    lp.setMargins((int) (3 * dn), (int) (4 * dn), (int) (3 * dn), (int) (4 * dn));
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (sizeDp * dn), (int) (sizeDp * dn));
+    lp.setMargins((int) (7 * dn), (int) (4 * dn), (int) (7 * dn), (int) (4 * dn));
     b.setLayoutParams(lp);
     return b;
+  }
+
+  private void updatePlayIcon() {
+    if (btnPlay == null) return;
+    btnPlay.setText(paused() ? "\u25B6" : "\u275A\u275A");
+  }
+
+  /* Ajustes: Audio, Subtítulos, Aspecto y Velocidad en un solo menú */
+  private void openSettings() {
+    if (!started || finalFail) return;
+    h.removeCallbacks(hideOvl);
+    final String[] items = new String[] {
+        "Audio",
+        "Subt\u00EDtulos",
+        "Aspecto: " + ASP[aspect],
+        isLive ? "Velocidad (no disponible en directo)" : "Velocidad: " + RATES[rateIdx] + "x"
+    };
+    android.app.AlertDialog.Builder bd = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK);
+    bd.setTitle("Ajustes del reproductor");
+    bd.setItems(items, new android.content.DialogInterface.OnClickListener() {
+      @Override public void onClick(android.content.DialogInterface d, int which) {
+        if (which == 0) cycleTrack(true);
+        else if (which == 1) cycleTrack(false);
+        else if (which == 2) cycleAspect();
+        else cycleRate();
+        showOvl();
+      }
+    });
+    bd.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+      @Override public void onDismiss(android.content.DialogInterface d) { showOvl(); }
+    });
+    try { bd.show(); } catch (Throwable t) { /* ignorar */ }
   }
 
   private void showOvl() {
@@ -4140,7 +4232,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     tStatus.setText("Probando con " + engLabel() + "…");
     ovl.setVisibility(View.VISIBLE);
     bar.setProgress(0);
-    tTime.setText("");
+    tTime.setText(""); if (tRemain != null) tRemain.setText("");
     rateIdx = 2; userSeek = false; curLen = 0;
 
     if (sv != null) {
@@ -4164,7 +4256,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     try { if (sv != null) root.removeView(sv); } catch (Throwable t) { /* ignorar */ }
     sv = null;
     ovl.setVisibility(View.VISIBLE);
-    tTime.setText("");
+    tTime.setText(""); if (tRemain != null) tRemain.setText("");
     tEngine.setText("ExoPlayer · IJK · VLC · MPV");
     tStatus.setVisibility(View.VISIBLE);
     String d = errLog.toString().trim();
@@ -4609,10 +4701,14 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     if (len > 0) {
       bar.setVisibility(View.VISIBLE);
       bar.setProgress((int) Math.min(1000, pos * 1000 / len));
-      tTime.setText(fmt(pos) + " / " + fmt(len));
+      tTime.setText(fmt(pos));
+      tRemain.setText("-" + fmt(Math.max(0, len - pos)));
+      updatePlayIcon();
     } else {
       bar.setVisibility(View.INVISIBLE);
       tTime.setText("EN VIVO");
+      tRemain.setText("");
+      updatePlayIcon();
     }
   }
 
