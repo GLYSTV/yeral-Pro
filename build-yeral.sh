@@ -873,7 +873,7 @@ public class NativePlayerPlugin extends Plugin {
   }
 
   /* ===== Controles de pantalla completa (TV en vivo): barra superior, "Ahora", 5 botones y panel lateral ===== */
-  private static final int GOLD = Color.rgb(255, 201, 40);
+  private static final int GOLD = Color.rgb(30, 136, 255);
   private static final int INK = Color.rgb(10, 14, 28);
   private LinearLayout topBar, panel;
   private FrameLayout panelBody;
@@ -1207,7 +1207,7 @@ public class NativePlayerPlugin extends Plugin {
     lv.setVerticalScrollBarEnabled(false);
     android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
     sel.setCornerRadius(dp(10));
-    sel.setColor(Color.argb(70, 255, 201, 40));
+    sel.setColor(Color.argb(70, 30, 136, 255));
     sel.setStroke(dp(2), GOLD);
     lv.setSelector(sel);
     lv.setDrawSelectorOnTop(true);
@@ -1907,7 +1907,7 @@ public class PlayerActivity extends Activity {
   private String firstInfo = "";
   private final Runnable clear = () -> status.setText("");
 
-  private static final int ACCENT = Color.rgb(255,201,40);
+  private static final int ACCENT = Color.rgb(30, 136, 255);
   private long t0 = 0;
   private String retryInfo = "";
   private int nRetries = 0;
@@ -2192,7 +2192,7 @@ public class PlayerActivity extends Activity {
     z.setFocusable(true);
     z.setClickable(true);
     z.setOnFocusChangeListener((view, f) ->
-        z.setBackgroundColor(f ? Color.argb(120, 123, 77, 255) : Color.TRANSPARENT));
+        z.setBackgroundColor(f ? Color.argb(120, 30, 111, 255) : Color.TRANSPARENT));
     z.setOnClickListener(view -> cycleAspect());
     int sid = getResources().getIdentifier("exo_settings", "id", getPackageName());
     View st = sid == 0 ? null : pv.findViewById(sid);
@@ -2622,7 +2622,7 @@ public class PlayerActivity extends Activity {
     b.setFocusable(true);
     b.setClickable(true);
     b.setOnFocusChangeListener((view, f) ->
-        b.setBackgroundColor(f ? Color.argb(120, 123, 77, 255) : Color.TRANSPARENT));
+        b.setBackgroundColor(f ? Color.argb(120, 30, 111, 255) : Color.TRANSPARENT));
     return b;
   }
 
@@ -2694,7 +2694,7 @@ public class PlayerActivity extends Activity {
       h.setPadding((int) (20 * dn), (int) (18 * dn), (int) (20 * dn), (int) (12 * dn));
       col.addView(h);
       View line = new View(c);
-      line.setBackgroundColor(Color.rgb(255,201,40));
+      line.setBackgroundColor(Color.rgb(30, 136, 255));
       col.addView(line, new android.widget.LinearLayout.LayoutParams(-1, (int) (2 * dn)));
       android.widget.LinearLayout box = new android.widget.LinearLayout(c);
       box.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -2722,7 +2722,7 @@ public class PlayerActivity extends Activity {
         t.setFocusable(true);
         t.setClickable(true);
         t.setOnFocusChangeListener((view, f) ->
-            t.setBackgroundColor(f ? Color.rgb(255,201,40) : Color.TRANSPARENT));
+            t.setBackgroundColor(f ? Color.rgb(30, 136, 255) : Color.TRANSPARENT));
         t.setOnClickListener(view -> { dlg.dismiss(); if (l != null) l.onClick(dlg, w); });
         box.addView(t);
         if (first == null) first = t;
@@ -2750,7 +2750,7 @@ public class PlayerActivity extends Activity {
   private void setBigBg(View v, boolean focus) {
     android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
     g.setCornerRadius(dp(26));
-    g.setColor(focus ? Color.rgb(112, 40, 245) : Color.argb(185, 12, 10, 30));
+    g.setColor(focus ? Color.rgb(21, 90, 220) : Color.argb(185, 12, 10, 30));
     g.setStroke(dp(2), focus ? ACCENT : Color.argb(90, 255, 255, 255));
     v.setBackground(g);
   }
@@ -2859,7 +2859,7 @@ public class PlayerActivity extends Activity {
     final android.widget.ListView lv = new android.widget.ListView(this);
     lv.setDivider(new android.graphics.drawable.ColorDrawable(Color.argb(40, 255, 255, 255)));
     lv.setDividerHeight(1);
-    lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.rgb(112, 40, 245)));
+    lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.rgb(21, 90, 220)));
     lv.setAdapter(new android.widget.BaseAdapter() {
       public int getCount() { return n; }
       public Object getItem(int i) { return i; }
@@ -3546,17 +3546,6 @@ public class PlayerActivity extends Activity {
       if (l.isEmpty()) return false;
       long pos = 0;
       try { if (player != null && !player.isCurrentMediaItemLive() && player.getDuration() > 0) pos = player.getCurrentPosition(); } catch (Throwable t) { pos = 0; }
-      if ("ijk".equals(engineName) || "vlc".equals(engineName)) {
-        android.content.Intent v = new android.content.Intent(this, VlcPlayerActivity.class);
-        v.putExtra("url", l.get(0));
-        v.putExtra("title", ttlView != null ? String.valueOf(ttlView.getText()) : "");
-        v.putExtra("pos", pos);
-        v.putExtra("fromExo", true);
-        try { if (player != null) player.stop(); } catch (Throwable t) { /* ignorar */ }
-        startActivity(v);
-        finish();
-        return true;
-      }
       android.content.Intent i = new android.content.Intent(this, AltPlayerActivity.class);
       i.putExtra("url", l.get(0));
       i.putExtra("urls", l.toArray(new String[0]));
@@ -3813,7 +3802,7 @@ import java.util.ArrayList;
  * y la app sigue funcionando con normalidad.
  */
 public class AltPlayerActivity extends Activity implements SurfaceHolder.Callback {
-  private static final int ACCENT = Color.rgb(255,201,40);
+  private static final int ACCENT = Color.rgb(30, 136, 255);
   private static final String UA = "VLC/3.0.18 LibVLC/3.0.18";
   private static final long TIMEOUT_MS = 22000;
   private static final Object MPV_LOCK = new Object();
@@ -3829,6 +3818,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   private boolean userSeek = false;
   private long curLen = 0;
   private int rateIdx = 2;
+  private TextView btnBack, btnFwd;
   private static final float[] RATES = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
 
   private String[] urls = new String[0];
@@ -3981,6 +3971,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     }
     attempts.add(new String[]{"mpv", urls[0]});
 
+    skipS = getSharedPreferences("yeral_prefs", MODE_PRIVATE).getInt("skip", 10000) / 1000;
     buildUi();
     h.postDelayed(tick, 500);
     nextAttempt();
@@ -3994,7 +3985,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     return v;
   }
 
-  private static final int UI_VIOLET = Color.rgb(123, 77, 255);
+  private static final int UI_VIOLET = Color.rgb(30, 111, 255);
   private static final int UI_CYAN = Color.rgb(34, 211, 238);
 
   private android.graphics.drawable.GradientDrawable shape(int fill, float radiusPx, int strokeColor, int strokePx, boolean oval) {
@@ -4029,7 +4020,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     tl.setMargins((int) (12 * dn), 0, (int) (12 * dn), 0);
     top.addView(tTitle, tl);
     tEngine = mkText(12, Color.WHITE);
-    tEngine.setBackground(shape(Color.argb(200, 123, 77, 255), 12 * dn, 0, 0, false));
+    tEngine.setBackground(shape(Color.argb(200, 30, 111, 255), 12 * dn, 0, 0, false));
     tEngine.setPadding((int) (10 * dn), (int) (4 * dn), (int) (10 * dn), (int) (4 * dn));
     top.addView(tEngine, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     ovl.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -4093,7 +4084,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     btns = new LinearLayout(this);
     btns.setOrientation(LinearLayout.HORIZONTAL);
     btns.setGravity(Gravity.CENTER);
-    btns.addView(mkCircle("\u21BA10", 46, false, new Runnable() { @Override public void run() { seekBy(-10); } }, true));
+    btns.addView(btnBack = mkCircle("\u21BA" + skipS, 46, false, new Runnable() { @Override public void run() { seekBy(-skipS); } }, true));
     btnPlay = mkCircle("\u275A\u275A", 58, true, new Runnable() {
       @Override public void run() {
         togglePause();
@@ -4101,7 +4092,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
       }
     }, true);
     btns.addView(btnPlay);
-    btns.addView(mkCircle("10\u21BB", 46, false, new Runnable() { @Override public void run() { seekBy(10); } }, true));
+    btns.addView(btnFwd = mkCircle(skipS + "\u21BB", 46, false, new Runnable() { @Override public void run() { seekBy(skipS); } }, true));
     btns.addView(mkCircle("\u2699", 46, false, new Runnable() { @Override public void run() { openSettings(); } }, true));
     panel.addView(btns, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     ovl.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -4170,30 +4161,69 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   }
 
   /* Ajustes: Audio, Subtítulos, Aspecto y Velocidad en un solo menú */
+  private int skipS = 10;
+  private Runnable sleepR = null;
+
+  private void pick(String titulo, String[] items, android.content.DialogInterface.OnClickListener l) {
+    android.app.AlertDialog.Builder bd = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK);
+    bd.setTitle(titulo);
+    bd.setItems(items, l);
+    bd.setOnDismissListener(d -> showOvl());
+    try { bd.show(); } catch (Throwable t) { /* ignorar */ }
+  }
+
   private void openSettings() {
     if (!started || finalFail) return;
     h.removeCallbacks(hideOvl);
-    final String[] items = new String[] {
-        "Audio",
-        "Subt\u00EDtulos",
-        "Aspecto: " + ASP[aspect],
-        isLive ? "Velocidad (no disponible en directo)" : "Velocidad: " + RATES[rateIdx] + "x"
-    };
-    android.app.AlertDialog.Builder bd = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK);
-    bd.setTitle("Ajustes del reproductor");
-    bd.setItems(items, new android.content.DialogInterface.OnClickListener() {
-      @Override public void onClick(android.content.DialogInterface d, int which) {
-        if (which == 0) cycleTrack(true);
-        else if (which == 1) cycleTrack(false);
-        else if (which == 2) cycleAspect();
-        else cycleRate();
-        showOvl();
+    final String[] buf = {"Ultra (m\u00E1s r\u00E1pido)", "Normal", "Estable"};
+    int p = getSharedPreferences("yeral_prefs", MODE_PRIVATE).getInt("buffer", 0);
+    final String[] items = {
+        "Pista de audio", "Subt\u00EDtulos", "Aspecto: " + ASP[aspect], "Velocidad",
+        "Temporizador para dormir", "Salto: " + skipS + " s", "Buffer: " + buf[p < 0 || p > 2 ? 0 : p],
+        "Reproducir con IJK", "Reproducir con VLC", "Reproducir con MPV"};
+    pick("Ajustes", items, (d, w) -> {
+      if (w == 0) cycleTrack(true);
+      else if (w == 1) cycleTrack(false);
+      else if (w == 2) cycleAspect();
+      else if (w == 3) {
+        if (isLive) say("Velocidad no disponible en directo");
+        else pick("Velocidad", new String[]{"0.5x", "0.75x", "Normal", "1.25x", "1.5x", "2x"}, (d2, x) -> {
+          rateIdx = (x + RATES.length - 1) % RATES.length;
+          cycleRate();
+        });
+      } else if (w == 4) {
+        final int[] mins = {0, 15, 30, 45, 60, 90};
+        pick("Temporizador para dormir", new String[]{"Desactivado", "15 minutos", "30 minutos", "45 minutos", "60 minutos", "90 minutos"}, (d2, x) -> {
+          if (sleepR != null) h.removeCallbacks(sleepR);
+          sleepR = null;
+          if (mins[x] > 0) {
+            sleepR = () -> { if (!paused()) togglePause(); say("Temporizador: reproducci\u00F3n detenida"); };
+            h.postDelayed(sleepR, mins[x] * 60000L);
+            say("Se detendr\u00E1 en " + mins[x] + " min");
+          }
+        });
+      } else if (w == 5) {
+        pick("Salto de retroceso/avance", new String[]{"10 segundos", "30 segundos", "60 segundos"}, (d2, x) -> {
+          skipS = new int[]{10, 30, 60}[x];
+          getSharedPreferences("yeral_prefs", MODE_PRIVATE).edit().putInt("skip", skipS * 1000).apply();
+          btnBack.setText("\u21BA" + skipS);
+          btnFwd.setText(skipS + "\u21BB");
+        });
+      } else if (w == 6) {
+        pick("Buffer", buf, (d2, x) -> {
+          getSharedPreferences("yeral_prefs", MODE_PRIVATE).edit().putInt("buffer", x).apply();
+          say("Se aplica en la pr\u00F3xima reproducci\u00F3n");
+        });
+      } else {
+        android.content.Intent n = new android.content.Intent(getIntent());
+        n.putExtra("engine", w == 7 ? "ijk" : w == 8 ? "vlc" : "mpv");
+        n.putExtra("pos", isLive || curLen <= 0 ? 0L : (long) bar.getProgress() * curLen / 1000);
+        releaseEngines();
+        finish();
+        startActivity(n);
       }
+      showOvl();
     });
-    bd.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-      @Override public void onDismiss(android.content.DialogInterface d) { showOvl(); }
-    });
-    try { bd.show(); } catch (Throwable t) { /* ignorar */ }
   }
 
   private void showOvl() {
@@ -4825,11 +4855,11 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
             return true;
           case KeyEvent.KEYCODE_DPAD_LEFT:
           case KeyEvent.KEYCODE_MEDIA_REWIND:
-            seekBy(-10);
+            seekBy(-skipS);
             return true;
           case KeyEvent.KEYCODE_DPAD_RIGHT:
           case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-            seekBy(10);
+            seekBy(skipS);
             return true;
           case KeyEvent.KEYCODE_DPAD_UP:
             if (e.getRepeatCount() == 0) cycleTrack(true);
@@ -5160,7 +5190,7 @@ for f in glob.glob('android/app/src/main/res/drawable*/splash.png'):
 print('splash ok')
 SPLASHPY
 COLXML=android/app/src/main/res/values/colors.xml
-[ -f "$COLXML" ] && sed -i -E 's#(<color name="colorPrimary">)[^<]*(</color>)#\1\#020712\2#; s#(<color name="colorPrimaryDark">)[^<]*(</color>)#\1\#020712\2#; s#(<color name="colorAccent">)[^<]*(</color>)#\1\#FFC928\2#' "$COLXML" || true
+[ -f "$COLXML" ] && sed -i -E 's#(<color name="colorPrimary">)[^<]*(</color>)#\1\#020712\2#; s#(<color name="colorPrimaryDark">)[^<]*(</color>)#\1\#020712\2#; s#(<color name="colorAccent">)[^<]*(</color>)#\1\#1E88FF\2#' "$COLXML" || true
 
 sed -i 's#<application#<application android:usesCleartextTraffic="true"#' $MAN
 # Pantalla 100% horizontal (app principal; los reproductores se bloquean abajo en su etiqueta)
