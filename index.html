@@ -3119,6 +3119,32 @@ html body #br #ls:not(.grid) .ch .fv{font-size:calc(var(--chH,34px) * .55)!impor
 .tvRemoteHint{margin-top:22px;padding-top:17px;border-top:1px solid #ffffff20;text-align:center;color:#a99a72;font-size:13px}.tvRemoteHint b{color:#ffd45e}
 @media(max-width:720px){#tvLogin{grid-template-columns:1fr;gap:22px;padding:26px 0}.tvLoginBrand{gap:10px}.tvLogoImg{width:min(70vw,320px)}.tvTagline{font-size:13px}.tvLoginCard{max-width:520px;margin:auto}}
 </style>
+<style id="yeral-login-fit">
+/* Login compacto: el logo ya trae el eslogan; nada se sale de su columna */
+.tvTagline{display:none!important}
+.tvLoginBrand{min-width:0}
+.tvLogoImg{max-width:100%}
+.tvLinks{margin:0}
+@media (max-height:560px),(max-width:900px) and (orientation:landscape){
+ #tvLogin{grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"brand card" "links card";align-content:center;align-items:center;gap:10px clamp(16px,4vw,48px);width:min(960px,96vw);min-height:100vh;padding:10px 2vw}
+ .tvLoginBrand{grid-area:brand;gap:0}.tvLoginCard{grid-area:card}.tvLinks{grid-area:links;gap:8px}
+ .tvLogoImg{width:min(100%,360px)}
+ .tvLoginCard{padding:16px 20px;border-radius:18px}
+ .tvLoginCard h1{font-size:22px;margin:0 0 2px}.tvLoginSub{margin:0 0 8px;font-size:13px}
+ .tvLoginCard label{font-size:13px;margin:10px 0 5px}
+ .tvLoginCard input{min-height:40px;padding:8px 16px;font-size:15px;border-width:1px}
+ .tvPassword button{min-width:42px;height:40px;font-size:17px}
+ .tvEnter{min-height:44px;margin-top:14px;font-size:16px}
+ #loginStatus{min-height:14px;margin-top:6px;font-size:12px}
+ .tvRemoteHint{display:none}
+ .tvLink{padding:8px 14px;font-size:13px}
+}
+@media (max-width:720px) and (orientation:portrait){
+ #tvLogin{grid-template-areas:"brand" "card" "links";grid-template-columns:minmax(0,1fr);padding:18px 14px}
+ .tvLoginBrand{grid-area:brand}.tvLoginCard{grid-area:card}.tvLinks{grid-area:links}
+ .tvLogoImg{width:min(88vw,340px)}
+}
+</style>
 <style id="yeral-autologin">
 html.autologin #login{visibility:hidden!important}
 #autoSplash{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 42%,#102b60 0%,#121319 42%,#000 82%);color:#fff}
