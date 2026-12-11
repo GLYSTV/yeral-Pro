@@ -2051,7 +2051,8 @@ public class PlayerActivity extends Activity {
         new androidx.media3.exoplayer.DefaultLoadControl.Builder()
             .setBufferDurationsMs(bd[0], bd[1], bd[2], bd[3])
             .setTargetBufferBytes(bufferBytes(bufferProfile()))
-            .setPrioritizeTimeOverSizeThresholds(true)
+            .setBackBuffer(0, false)
+            .setPrioritizeTimeOverSizeThresholds(bufferProfile() != 2)
             .build();
 
     player = new ExoPlayer.Builder(this, rf)
@@ -3254,16 +3255,16 @@ public class PlayerActivity extends Activity {
 
   /* Tope de memoria del búfer según el perfil (evita que un 4K llene la memoria de la TV box) */
   private static int bufferBytes(int profile) {
-    return (profile == 2 ? 48 : 32) * 1024 * 1024;
+    return (profile == 2 ? 48 : (profile == 1 ? 40 : 32)) * 1024 * 1024;
   }
 
   /* Se guarda y se aplica en la siguiente reproducción (el búfer se define al crear el reproductor) */
   private void pickBuffer() {
     final int cur = bufferProfile();
     final String[] labels = {
-        "Rápido · 10/25 s · menos retraso en TV en vivo",
+        "Ultra · 2/20 s · arranque más rápido, menos retraso en vivo",
         "Normal · 15/50 s · uso general",
-        "Estable · 30/120 s · internet lenta o 4K/8K"};
+        "Estable · 20/60 s · internet lenta o 4K/8K"};
     for (int i = 0; i < labels.length; i++) if (i == cur) labels[i] = "✓ " + labels[i];
     new SideMenu(this).setTitle("Buffer")
         .setItems(labels, (d, w) -> {
