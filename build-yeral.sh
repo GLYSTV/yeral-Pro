@@ -5249,15 +5249,18 @@ BGXML=android/app/src/main/res/values/ic_launcher_background.xml
 python3 - <<'SPLASHPY' || echo "AVISO: no se pudo personalizar el splash"
 import glob
 from PIL import Image
-emb = Image.open('icono.png').convert('RGB')
+from PIL import ImageFilter
+intro = Image.open('intro.jpg').convert('RGB')
 for f in glob.glob('android/app/src/main/res/drawable*/splash.png'):
     try:
         w, h = Image.open(f).size
-        im = Image.new('RGB', (w, h), (7, 5, 26))
-        k = int(min(w, h) * 0.30)
-        e = emb.resize((k, k), Image.LANCZOS)
-        im.paste(e, ((w - k) // 2, (h - k) // 2))
-        im.save(f)
+        cv = max(w / intro.width, h / intro.height)
+        bg = intro.resize((max(w, round(intro.width * cv)), max(h, round(intro.height * cv))), Image.LANCZOS)
+        bg = bg.crop(((bg.width - w) // 2, (bg.height - h) // 2, (bg.width - w) // 2 + w, (bg.height - h) // 2 + h)).filter(ImageFilter.GaussianBlur(max(2, min(w, h) // 40)))
+        ct = min(w / intro.width, h / intro.height)
+        fg = intro.resize((max(1, round(intro.width * ct)), max(1, round(intro.height * ct))), Image.LANCZOS)
+        bg.paste(fg, ((w - fg.width) // 2, (h - fg.height) // 2))
+        bg.save(f)
     except Exception as x:
         print('splash omitido', f, x)
 print('splash ok')
