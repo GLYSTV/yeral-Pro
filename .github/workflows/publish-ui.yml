@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html remote-config.json _site/
-          for f in remote.html logo.png banner.png icono.png icono.svg; do
+          for f in remote.html logo.png banner.png icono.png icono.svg intro.jpg; do
             if [ -f "$f" ]; then cp "$f" _site/; fi
           done
           if [ -d fonts ]; then cp -R fonts _site/; fi
