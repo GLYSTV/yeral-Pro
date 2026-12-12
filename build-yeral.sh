@@ -318,6 +318,57 @@ final class NetKit {
     return base;
   }
 
+  /* Tope de memoria del búfer según el equipo: nunca más de 1/4 de la memoria máxima de la app (entre 16 y 64 MB).
+     En equipos con poca memoria baja solo el tope; en equipos normales no cambia nada. */
+  static int memCap() {
+    try {
+      long q = Runtime.getRuntime().maxMemory() / 4;
+      return (int) Math.max(16L << 20, Math.min(64L << 20, q));
+    } catch (Throwable t) { return 32 << 20; }
+  }
+
+  /* ---- Memoria del reproductor que funcionó, por canal/película (se olvida a los 3 días) ---- */
+  private static final long ENG_TTL_MS = 3L * 24 * 3600 * 1000;
+
+  static String engKey(String url) {
+    try {
+      android.net.Uri u = android.net.Uri.parse(url);
+      String p = u.getPath() == null ? "" : u.getPath().replaceAll("\\.[A-Za-z0-9]{2,4}$", "");
+      return "e" + Integer.toHexString((u.getHost() + ":" + u.getPort() + p).hashCode());
+    } catch (Throwable t) { return null; }
+  }
+
+  /* Devuelve "ijk", "vlc" o "mpv" si ese motor funcionó antes en este canal; null si no hay memoria */
+  static String engGet(android.content.Context c, String url) {
+    try {
+      String k = engKey(url);
+      if (k == null) return null;
+      String v = c.getSharedPreferences("yeral_eng", 0).getString(k, null);
+      if (v == null) return null;
+      String[] a = v.split("\\|");
+      if (a.length < 2 || System.currentTimeMillis() - Long.parseLong(a[1]) > ENG_TTL_MS) return null;
+      return a[0];
+    } catch (Throwable t) { return null; }
+  }
+
+  static void engPut(android.content.Context c, String url, String eng) {
+    try {
+      String k = engKey(url);
+      if (k == null) return;
+      android.content.SharedPreferences sp = c.getSharedPreferences("yeral_eng", 0);
+      android.content.SharedPreferences.Editor ed = sp.edit();
+      if (sp.getAll().size() > 400) ed.clear();
+      ed.putString(k, eng + "|" + System.currentTimeMillis()).apply();
+    } catch (Throwable t) { /* opcional */ }
+  }
+
+  static void engDel(android.content.Context c, String url) {
+    try {
+      String k = engKey(url);
+      if (k != null) c.getSharedPreferences("yeral_eng", 0).edit().remove(k).apply();
+    } catch (Throwable t) { /* opcional */ }
+  }
+
   static OkHttpDataSource.Factory factory(String userAgent, int connectMs, int readMs) {
     OkHttpClient c = client().newBuilder()
         .connectTimeout(connectMs, TimeUnit.MILLISECONDS)
@@ -637,7 +688,7 @@ public class NativePlayerPlugin extends Plugin {
     androidx.media3.exoplayer.DefaultLoadControl pvLc =
         new androidx.media3.exoplayer.DefaultLoadControl.Builder()
             .setBufferDurationsMs(5000, 20000, 1000, 3000)
-            .setTargetBufferBytes(32 * 1024 * 1024)
+            .setTargetBufferBytes(Math.min(32 * 1024 * 1024, NetKit.memCap()))
             .setPrioritizeTimeOverSizeThresholds(true)
             .build();
     player = new ExoPlayer.Builder(getActivity(), rf)
@@ -2052,7 +2103,7 @@ public class PlayerActivity extends Activity {
             .setBufferDurationsMs(bd[0], bd[1], bd[2], bd[3])
             .setTargetBufferBytes(bufferBytes(bufferProfile()))
             .setBackBuffer(0, false)
-            .setPrioritizeTimeOverSizeThresholds(bufferProfile() != 2)
+            .setPrioritizeTimeOverSizeThresholds(bufferProfile() != 2 && NetKit.memCap() >= 48 * 1024 * 1024)
             .build();
 
     player = new ExoPlayer.Builder(this, rf)
@@ -2130,6 +2181,7 @@ public class PlayerActivity extends Activity {
         liveStarted = true;
         stallSince = 0;
         stallHits = 0;
+        NetKit.engDel(PlayerActivity.this, url);
         rememberFormat();
         long sec10 = (android.os.SystemClock.elapsedRealtime() - t0) / 100;
         status.setText("Reproducción iniciada" + resumeNote);
@@ -3261,7 +3313,7 @@ public class PlayerActivity extends Activity {
 
   /* Tope de memoria del búfer según el perfil (evita que un 4K llene la memoria de la TV box) */
   private static int bufferBytes(int profile) {
-    return (profile == 2 ? 64 : 48) * 1024 * 1024;
+    return Math.min((profile == 2 ? 64 : 48) * 1024 * 1024, NetKit.memCap());
   }
 
   /* Se guarda y se aplica en la siguiente reproducción (el búfer se define al crear el reproductor) */
@@ -3758,7 +3810,18 @@ public class PlayerActivity extends Activity {
         }).show();
   }
 
+  private boolean memChecked = false;
+
   private void start() {
+    /* Si en este canal ya funcionó otro reproductor (IJK/VLC/MPV) y ExoPlayer falló, abrir directo con ese */
+    if (!memChecked) {
+      memChecked = true;
+      String me = NetKit.engGet(this, url);
+      if (me != null) {
+        status.setText("Abriendo con " + me.toUpperCase() + " (funcionó antes en este canal)…");
+        if (launchAlt(me)) return;
+      }
+    }
     t0 = android.os.SystemClock.elapsedRealtime();
     triedTs = false;
     sniffed = false;
@@ -3897,6 +3960,9 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
   private String curUrl = "";
 
   private boolean engineStarted = false, started = false, destroyed = false, finalFail = false;
+  /* Vigilante de progreso (VLC / MPV / IJK) */
+  private long lastPos = -1, lastMoveAt = 0, healthySince = 0;
+  private int posMoves = 0, stallRetries = 0;
   private boolean isLive = false;
   private long t0 = 0;
   private int aspect = 0;
@@ -4396,6 +4462,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     engineStarted = false;
     isLive = !(curUrl.contains("/movie/") || curUrl.contains("/series/"));
     t0 = SystemClock.elapsedRealtime();
+    lastPos = -1; lastMoveAt = t0; posMoves = 0;
     tEngine.setText(engLabel());
     tStatus.setVisibility(View.VISIBLE);
     tStatus.setText("Probando con " + engLabel() + "…");
@@ -4420,6 +4487,7 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
 
   private void showFinalError() {
     finalFail = true;
+    try { NetKit.engDel(this, urls[0]); } catch (Throwable t) { /* opcional */ }  /* ningún motor sirvió: la próxima vez probar ExoPlayer otra vez */
     started = false;
     releaseEngines();
     try { if (sv != null) root.removeView(sv); } catch (Throwable t) { /* ignorar */ }
@@ -4811,6 +4879,46 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
     }
   };
 
+  private long curPos() {
+    try {
+      if (isIjk()) return ((Number) call(ijkMp, "getCurrentPosition")).longValue();
+      if (isVlc()) return ((Number) call(vlcMp, "getTime")).longValue();
+      Double p = mpvD("time-pos");
+      return p == null ? -1 : (long) (p * 1000);
+    } catch (Throwable t) { return -1; }
+  }
+
+  /* Vigilante: si ya estaba reproduciendo y la imagen deja de avanzar (aunque el motor no dé error),
+     reconecta el mismo motor (2 veces, retomando donde iba) y después pasa al siguiente (IJK -> VLC -> MPV).
+     Solo se activa tras ver avanzar la posición, para no dar falsas alarmas en motores que no la informan. */
+  private void checkAltStall(int st, long now) {
+    if (!started || finalFail) return;
+    if (st == 2 || userSeek) { lastMoveAt = now; return; }  /* en pausa o arrastrando la barra */
+    long pos = curPos();
+    if (pos >= 0 && pos != lastPos) {
+      if (lastPos >= 0) posMoves++;
+      lastPos = pos;
+      lastMoveAt = now;
+      if (healthySince == 0) healthySince = now;
+      if (now - healthySince > 60000) stallRetries = 0;
+    }
+    boolean armed = posMoves >= 3 || (isVlc() && st == 0);
+    if (!armed || now - lastMoveAt < (isLive ? 12000L : 18000L)) return;
+    lastMoveAt = now;
+    posMoves = 0;
+    healthySince = 0;
+    if (!isLive && lastPos > 10000) startPos = lastPos;
+    if (stallRetries < 2) {
+      stallRetries++;
+      attemptIdx--;  /* repite el mismo motor */
+      nextAttempt();
+      tStatus.setText("Reconectando…");
+    } else {
+      stallRetries = 0;
+      failAttempt("se quedó cargando");
+    }
+  }
+
   private void poll() {
     if (finalFail || attemptIdx < 0 || attemptIdx >= attempts.size()) return;
     long now = SystemClock.elapsedRealtime();
@@ -4819,9 +4927,13 @@ public class AltPlayerActivity extends Activity implements SurfaceHolder.Callbac
       return;
     }
     int st = isVlc() ? vlcState() : isIjk() ? ijkState() : mpvState();
+    checkAltStall(st, now);
+    if (finalFail || !engineStarted) return;  /* el vigilante pudo reiniciar el intento */
     if (st == 1 || st == 2) {
       if (!started) {
         started = true;
+        /* Recordar qué motor funcionó para este canal: la próxima vez abre directo con él */
+        NetKit.engPut(this, curUrl, engine);
         tStatus.setText("");
         tStatus.setVisibility(View.GONE);
         if (isIjk() && !isLive && startPos > 10000) {
