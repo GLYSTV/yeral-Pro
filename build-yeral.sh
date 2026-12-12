@@ -630,7 +630,7 @@ public class NativePlayerPlugin extends Plugin {
 
   private void ensurePlayer() {
     if (player != null) return;
-    androidx.media3.datasource.DataSource.Factory http = NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 8000, 15000);
+    androidx.media3.datasource.DataSource.Factory http = NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 6000, 12000);
     DefaultRenderersFactory rf = new DefaultRenderersFactory(getActivity())
         .setEnableDecoderFallback(true)
         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
@@ -2036,7 +2036,7 @@ public class PlayerActivity extends Activity {
       simplifyControls(pv);
     });
 
-    androidx.media3.datasource.DataSource.Factory http = NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 8000, 15000);
+    androidx.media3.datasource.DataSource.Factory http = NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 6000, 12000);
 
     DefaultRenderersFactory rf =
         new DefaultRenderersFactory(this)
@@ -2117,7 +2117,8 @@ public class PlayerActivity extends Activity {
 
       @Override
       public void onPlaybackStateChanged(int st) {
-        if (st == Player.STATE_READY) liveReconnects = 0;
+        if (st == Player.STATE_READY) { liveReconnects = 0; stallSince = 0; stallHits = 0; }
+        if (st == Player.STATE_BUFFERING) armWatch();
         if (st == Player.STATE_ENDED) {
           if (reconnectLive()) return;
           if (qIdx + 1 < qUrls.length) playNext();
@@ -2127,6 +2128,8 @@ public class PlayerActivity extends Activity {
       @Override
       public void onRenderedFirstFrame() {
         liveStarted = true;
+        stallSince = 0;
+        stallHits = 0;
         rememberFormat();
         long sec10 = (android.os.SystemClock.elapsedRealtime() - t0) / 100;
         status.setText("Reproducción iniciada" + resumeNote);
@@ -3010,7 +3013,7 @@ public class PlayerActivity extends Activity {
         } else {
           ExoPlayer p = new ExoPlayer.Builder(this)
               .setMediaSourceFactory(new DefaultMediaSourceFactory(this)
-                  .setDataSourceFactory(NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 8000, 15000)))
+                  .setDataSourceFactory(NetKit.factory("VLC/3.0.18 LibVLC/3.0.18", 6000, 12000)))
               .build();
           p.setVolume(0f);
           p.addListener(new Player.Listener() {
@@ -3590,6 +3593,62 @@ public class PlayerActivity extends Activity {
     return true;
   }
 
+  /* Vigilante de carga: si el reproductor se queda "cargando" sin avanzar (aunque no dé error),
+     reconecta y va escalando: misma fuente -> siguiente formato -> IJK -> VLC -> MPV. */
+  private long stallSince = 0;
+  private int stallHits = 0;
+  private boolean watchOn = false;
+  private final Runnable stallWatch = new Runnable() {
+    @Override public void run() {
+      watchOn = false;
+      if (player == null || isFinishing()) return;
+      try { checkStall(); } catch (Throwable t) { /* ignorar */ }
+      armWatch();
+    }
+  };
+
+  private void armWatch() {
+    if (watchOn || player == null || status == null) return;
+    watchOn = true;
+    status.postDelayed(stallWatch, 1000);
+  }
+
+  private void checkStall() {
+    if (bgPaused || stallHits >= 6 || player.getPlaybackState() != Player.STATE_BUFFERING) { stallSince = 0; return; }
+    long now = android.os.SystemClock.elapsedRealtime();
+    if (stallSince == 0) { stallSince = now; return; }
+    boolean live = url != null && url.contains("/live/");
+    try { live = live || player.isCurrentMediaItemLive(); } catch (Throwable t) { /* opcional */ }
+    /* Tiempo máximo cargando: en vivo es menor; películas y series esperan más (archivos pesados) */
+    long limit = liveStarted ? (live ? 10000L : 15000L) : (live ? 12000L : 20000L);
+    if (now - stallSince < limit) return;
+    stallSince = now;
+    stallHits++;
+    if (liveStarted && stallHits <= 2) {
+      if (live) { if (reconnectLive()) return; }
+      else {
+        /* Película o serie que se detuvo: reintentar desde el mismo punto */
+        try {
+          long pos = player.getCurrentPosition();
+          MediaItem mi = player.getCurrentMediaItem();
+          if (mi != null) {
+            status.setText("Reconectando…");
+            player.setMediaItem(mi, pos);
+            player.prepare();
+            player.play();
+            return;
+          }
+        } catch (Throwable t) { /* seguir al siguiente escalón */ }
+      }
+    }
+    if (liveStarted && !live && !altLaunched) {
+      altLaunched = true;
+      status.setText("Cambiando de reproductor…");
+      if (launchAlt("vlc")) return;
+    }
+    failNext("TIMEOUT de carga");
+  }
+
   private void failNext(String info) {
     liveStarted = false;
     if (qIdx + 1 < qUrls.length) {
@@ -3706,6 +3765,9 @@ public class PlayerActivity extends Activity {
     altTried = false;
     slowRetried = false;
     playSeq++;
+    stallSince = 0;
+    stallHits = 0;
+    armWatch();
     if (!prefDone) {
       prefDone = true;
       triedUrls.clear();
@@ -3763,6 +3825,7 @@ public class PlayerActivity extends Activity {
     saveResume();
     if (NativePlayerPlugin.sleepTarget == this) NativePlayerPlugin.sleepTarget = null;
     try { exitMulti(); } catch (Exception e) { /* opcional */ }
+    try { if (status != null) status.removeCallbacks(stallWatch); } catch (Throwable t) { /* ignorar */ }
     if (player != null) player.release();
     super.onDestroy();
     if (isFinishing()) NativePlayerPlugin.emitClosed();
