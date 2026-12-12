@@ -636,8 +636,8 @@ public class NativePlayerPlugin extends Plugin {
         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
     androidx.media3.exoplayer.DefaultLoadControl pvLc =
         new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-            .setBufferDurationsMs(1500, 12000, 250, 1000)
-            .setTargetBufferBytes(24 * 1024 * 1024)
+            .setBufferDurationsMs(5000, 20000, 1000, 3000)
+            .setTargetBufferBytes(32 * 1024 * 1024)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build();
     player = new ExoPlayer.Builder(getActivity(), rf)
@@ -3238,7 +3238,7 @@ public class PlayerActivity extends Activity {
   }
 
   /* ---- Buffer: 0 = Rápido (por defecto), 1 = Normal, 2 = Estable ---- */
-  private static final String[] BUF_NAMES = {"Ultra (más rápido)", "Normal", "Estable"};
+  private static final String[] BUF_NAMES = {"Rápido sin cortes", "Normal", "Estable"};
 
   private int bufferProfile() {
     int v = getSharedPreferences("yeral_prefs", MODE_PRIVATE).getInt("buffer", 0);
@@ -3246,25 +3246,28 @@ public class PlayerActivity extends Activity {
   }
 
   private static int[] bufferDurations(int profile) {
+    /* {mínimo para seguir cargando, máximo, para empezar, para reanudar tras un corte}
+       Clave: el "mínimo" es el nivel en que ExoPlayer vuelve a llenar. Con 2 s el búfer se vaciaba casi del todo
+       antes de recargar y se quedaba "cargando" con internet irregular. Ahora siempre mantiene reserva. */
     switch (profile) {
-      case 0:  return new int[]{2000, 20000, 250, 1000};     /* Ultra: arranque casi instantáneo y sigue llenando hasta 20 s */
-      case 2:  return new int[]{20000, 60000, 2500, 5000};   /* Estable: internet lenta o 4K/8K (antes 30/120 s: demasiada memoria) */
-      default: return new int[]{15000, 50000, 1000, 2500};   /* Normal: igual que antes */
+      case 0:  return new int[]{10000, 40000, 1000, 4000};   /* Rápido sin cortes: empieza con 1 s, siempre mantiene 10 s+ de reserva y llena hasta 40 s */
+      case 2:  return new int[]{30000, 90000, 3000, 8000};   /* Estable: internet lenta o 4K/8K */
+      default: return new int[]{15000, 50000, 1500, 5000};   /* Normal */
     }
   }
 
   /* Tope de memoria del búfer según el perfil (evita que un 4K llene la memoria de la TV box) */
   private static int bufferBytes(int profile) {
-    return (profile == 2 ? 48 : (profile == 1 ? 40 : 32)) * 1024 * 1024;
+    return (profile == 2 ? 64 : 48) * 1024 * 1024;
   }
 
   /* Se guarda y se aplica en la siguiente reproducción (el búfer se define al crear el reproductor) */
   private void pickBuffer() {
     final int cur = bufferProfile();
     final String[] labels = {
-        "Ultra · 2/20 s · arranque más rápido, menos retraso en vivo",
+        "Rápido sin cortes · empieza en ~1 s · reserva 10/40 s · recomendado",
         "Normal · 15/50 s · uso general",
-        "Estable · 20/60 s · internet lenta o 4K/8K"};
+        "Estable · 30/90 s · internet lenta o 4K/8K"};
     for (int i = 0; i < labels.length; i++) if (i == cur) labels[i] = "✓ " + labels[i];
     new SideMenu(this).setTitle("Buffer")
         .setItems(labels, (d, w) -> {
