@@ -390,6 +390,19 @@ final class NetKit {
     } catch (Throwable t) { /* opcional */ }
   }
 
+  /* Calidad alta desde el inicio: estima un ancho de banda alto al arrancar y sube de variante en 1,5 s
+     (por defecto arranca en la variante más baja y tarda en subir). Solo baja si el búfer se está vaciando. */
+  static androidx.media3.exoplayer.trackselection.DefaultTrackSelector hqSelector(android.content.Context c) {
+    return new androidx.media3.exoplayer.trackselection.DefaultTrackSelector(c,
+        new androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection.Factory(1500, 25000, 25000, 0.9f));
+  }
+
+  static androidx.media3.exoplayer.upstream.DefaultBandwidthMeter hqMeter(android.content.Context c) {
+    return new androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.Builder(c)
+        .setInitialBitrateEstimate(25_000_000L)
+        .build();
+  }
+
   static void warm(final String url) {
     if (url == null) return;
     POOL.execute(() -> {
@@ -692,16 +705,13 @@ public class NativePlayerPlugin extends Plugin {
             .setPrioritizeTimeOverSizeThresholds(true)
             .build();
     player = new ExoPlayer.Builder(getActivity(), rf)
+        .setTrackSelector(NetKit.hqSelector(getActivity()))
+        .setBandwidthMeter(NetKit.hqMeter(getActivity()))
         .setLoadControl(pvLc)
         .setMediaSourceFactory(new DefaultMediaSourceFactory(getActivity()).setDataSourceFactory(http))
         .build();
     NetKit.maxQuality(player);
     player.addListener(new Player.Listener() {
-      @Override
-      public void onVideoSizeChanged(androidx.media3.common.VideoSize vs) {
-        paintTitle();
-      }
-
       @Override
       public void onPlayerError(PlaybackException e) {
         if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && player != null) {
@@ -787,7 +797,7 @@ public class NativePlayerPlugin extends Plugin {
     full = on;
     applyLayout();
     if (holder != null) holder.setFocusable(on);
-    paintTitle();
+    if (tTitle != null) tTitle.setText(title);
     if (!on && topBar != null) topBar.setVisibility(View.GONE);
     if (ctl != null) {
       holder.removeCallbacks(hideCtl);
@@ -1176,20 +1186,6 @@ public class NativePlayerPlugin extends Plugin {
   }
 
   /* La web cambió de canal estando en pantalla completa: actualiza título, favorito y posición en la lista */
-  /* Título con la resolución real que llega del servidor */
-  private void paintTitle() {
-    if (tTitle == null) return;
-    int h = player != null ? player.getVideoSize().height : 0;
-    tTitle.setText(h > 0 ? title + "  ·  " + h + "p" : title);
-  }
-
-  private String serverName() {
-    try {
-      java.net.URI u = java.net.URI.create(curUrl);
-      return u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "");
-    } catch (Throwable t) { return "desconocido"; }
-  }
-
   @PluginMethod
   public void chInfo(final PluginCall call) {
     final String t = call.getString("title");
@@ -1197,7 +1193,7 @@ public class NativePlayerPlugin extends Plugin {
     final boolean f = Boolean.TRUE.equals(call.getBoolean("fav", false));
     final Integer c = call.getInt("cur", -1);
     getActivity().runOnUiThread(() -> {
-      if (t != null) { title = t; paintTitle(); }
+      if (t != null) { title = t; if (tTitle != null) tTitle.setText(t); }
       if (hasFav) fav = f;
       if (c != null) lCur = c;
       nowTitle = "";
@@ -1486,10 +1482,6 @@ public class NativePlayerPlugin extends Plugin {
     setBox.addView(section("⚙  OPCIONES"));
     setBox.addView(row(fav ? "★ Quitar de favoritos" : "☆ Agregar a favoritos", false, () -> {
       notifyListeners("fav", new JSObject());
-    }));
-    setBox.addView(row("⇄ Cambiar servidor (actual: " + serverName() + ")", false, () -> {
-      closePanel();
-      notifyListeners("server", new JSObject());
     }));
     setBox.addView(row("Relación de aspecto: " + ASP[aspectMode], false, () -> cycleAspect()));
     setBox.addView(row(muted ? "Activar sonido" : "Silenciar", false, () -> toggleMute()));
@@ -2130,6 +2122,8 @@ public class PlayerActivity extends Activity {
             .build();
 
     player = new ExoPlayer.Builder(this, rf)
+        .setTrackSelector(NetKit.hqSelector(this))
+        .setBandwidthMeter(NetKit.hqMeter(this))
         .setSeekBackIncrementMs(skipMs)
         .setSeekForwardIncrementMs(skipMs)
         .setLoadControl(lc)
