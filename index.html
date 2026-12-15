@@ -3333,6 +3333,21 @@ html body #home #tiles .yrf svg{width:clamp(18px,6.2vh,36px)!important;height:cl
     if(!login || getComputedStyle(login).display==='none')return;
     var active=document.activeElement,idx=indexOf(active);
     var k=e.key || '';
+    // Si hay una ventana abierta (listas / M3U), no tocar la navegación.
+    if(document.querySelector('.mod:not(.hide)'))return;
+    // Botones de la izquierda: Cargar M3U / Mis listas guardadas / Volver.
+    var lks=['lkM3u','lkLists','lkBack'].map(function(i){return document.getElementById(i)}).filter(function(x){return x&&!x.classList.contains('hide')&&visible(x)});
+    var li=lks.indexOf(active);
+    if(li>=0){
+      if(k==='ArrowDown'||k==='Down'){e.preventDefault();e.stopPropagation();if(li<lks.length-1)lks[li+1].focus();return}
+      if(k==='ArrowUp'||k==='Up'){e.preventDefault();e.stopPropagation();if(li>0)lks[li-1].focus();else focusAt(3);return}
+      if(k==='ArrowRight'||k==='Right'){e.preventDefault();e.stopPropagation();focusAt(1);return}
+      if(k==='Enter'||k===' '){e.preventDefault();e.stopPropagation();active.click();return}
+      return;
+    }
+    if(idx===3 && lks.length){
+      if(k==='ArrowDown'||k==='Down'||k==='ArrowLeft'||k==='Left'){e.preventDefault();e.stopPropagation();lks[0].focus();return}
+    }
     // Enter/OK on a text field brings up the TV keyboard; on the button submits.
     if((k==='Tab') && idx>=0){
       e.preventDefault(); focusAt(Math.min(idx+1,3)); return;
@@ -3347,7 +3362,7 @@ html body #home #tiles .yrf svg{width:clamp(18px,6.2vh,36px)!important;height:cl
       e.preventDefault();active.click();return;
     }
     // Recover focus if the TV remote leaves it on the page body.
-    if((k==='ArrowDown'||k==='Down'||k==='Enter') && idx<0){
+    if((k==='ArrowDown'||k==='Down'||k==='Enter') && idx<0 && (!active || active===document.body || active===document.documentElement)){
       e.preventDefault();focusAt(0);
     }
   },true);
@@ -3360,6 +3375,55 @@ html body #home #tiles .yrf svg{width:clamp(18px,6.2vh,36px)!important;height:cl
   else start();
   // If the original startup routine changes visibility, restore the direct login view.
   setTimeout(start,1500);
+})();
+</script>
+<script id="yeral-home-nav">
+/* Navegación directa en el inicio (TV): sin pasos de más entre botones de arriba, tiles y botones de ordenar */
+(function(){
+  'use strict';
+  var HDR=['gsB','hBell','hLists','hSet'],ROWS=['live','vod','series','guia'],lastHdr='gsB',lastRow=0;
+  function $(i){return document.getElementById(i)}
+  function vis(el){return !!el&&el.isConnected&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('.hide')}
+  function hdr(){return HDR.map($).filter(vis)}
+  function tile(r){return document.querySelector('#tiles .tile[data-h='+ROWS[r]+']')}
+  function side(r){return document.querySelector(ROWS[r]==='guia'?'#tiles .yrf-g':'#tiles .yrf[data-rf='+ROWS[r]+']')}
+  function homeOn(){
+    var h=$('home'),b=$('br');
+    if(!h||h.classList.contains('hide')||(b&&!b.classList.contains('hide')))return false;
+    if(document.querySelector('.mod:not(.hide)'))return false;
+    var f=$('featuredModal');if(f&&f.classList.contains('open'))return false;
+    try{if(window.GS&&GS.open)return false}catch(e){}
+    try{if(typeof dtOpen==='function'&&dtOpen())return false}catch(e){}
+    var l=$('login');if(l&&getComputedStyle(l).display!=='none'&&l.getClientRects().length)return false;
+    return true;
+  }
+  function go(el){if(!el)return false;try{el.focus({preventScroll:true})}catch(e){el.focus()}return true}
+  document.addEventListener('keydown',function(e){
+    var dir={37:'left',ArrowLeft:'left',38:'up',ArrowUp:'up',39:'right',ArrowRight:'right',40:'down',ArrowDown:'down'}[e.keyCode]||{37:'left',38:'up',39:'right',40:'down'}[e.keyCode]||{ArrowLeft:'left',ArrowUp:'up',ArrowRight:'right',ArrowDown:'down'}[e.key];
+    if(!dir||!homeOn())return;
+    var a=document.activeElement,H=hdr(),hi=H.indexOf(a),ri=-1,onSide=false,r;
+    for(r=0;r<ROWS.length;r++){if(a===tile(r)){ri=r;break}if(a===side(r)){ri=r;onSide=true;break}}
+    if(hi<0&&ri<0)return; /* foco en otro lado: dejar el motor normal */
+    e.preventDefault();e.stopPropagation();
+    if(hi>=0){
+      lastHdr=a.id;
+      if(dir==='left'){if(hi>0)go(H[hi-1])}
+      else if(dir==='right'){if(hi<H.length-1)go(H[hi+1])}
+      else if(dir==='down'){go(tile(lastRow)||tile(0))}
+      return;
+    }
+    lastRow=ri;
+    if(dir==='up'){
+      if(ri>0){go(onSide?side(ri-1):tile(ri-1))}
+      else{var t=$(lastHdr);go(vis(t)?t:H[0])}
+    }else if(dir==='down'){
+      if(ri<ROWS.length-1)go(onSide?side(ri+1):tile(ri+1));
+    }else if(dir==='right'){
+      if(!onSide)go(side(ri));
+    }else if(dir==='left'){
+      if(onSide)go(tile(ri));
+    }
+  },true);
 })();
 </script>
 <script id="yeral-lists-v27-js">
