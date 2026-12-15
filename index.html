@@ -3622,6 +3622,15 @@ html body #br #ls:not(.grid) .ch .fv{flex:0 0 auto;font-size:clamp(20px,4.2vh,38
 html body #br #cc .cat.on,html body #br #ls:not(.grid) .ch.on{background:linear-gradient(180deg,#3b97ff,#1456dc)!important;border-color:#cfe8ff!important;box-shadow:0 0 18px rgba(80,160,255,.95)!important}
 html body #br #cc .cat.on small,html body #br #ls:not(.grid) .ch.on small{color:#fff!important}
 html body #br #cc .cat:focus,html body #br #cc .cat:focus-visible,html body #br #ls .ch:focus,html body #br #ls .ch:focus-visible{outline:none!important;border-color:#e2f2ff!important;box-shadow:0 0 0 2px rgba(150,210,255,.6),0 0 20px rgba(80,170,255,.95)!important}
+/* FOCO MUY VISIBLE (control remoto): fila resaltada en blanco con marco dorado y texto oscuro */
+html body #br #cc .cat.cat:focus,html body #br #cc .cat.cat:focus-visible,html body #br #cc .cat.cat.tv-focus,
+html body #br #ls .ch.ch.ch:focus,html body #br #ls .ch.ch.ch:focus-visible,html body #br #ls .ch.ch.ch.tv-focus{
+outline:4px solid #ffd54a!important;outline-offset:-4px!important;
+background:linear-gradient(180deg,#ffffff,#cfe6ff)!important;border-color:#ffd54a!important;color:#04122e!important;
+box-shadow:0 0 0 3px #04122e,0 0 26px 6px rgba(255,213,74,.85)!important;transform:none!important;z-index:5!important}
+html body #br #cc .cat.cat:focus span,html body #br #cc .cat.cat:focus small,
+html body #br #ls .ch.ch.ch:focus .nm,html body #br #ls .ch.ch.ch:focus small,html body #br #ls .ch.ch.ch:focus .nowp{color:#04122e!important;opacity:1!important}
+html body #br #ls.grid .ch.ch.ch:focus .nm{background:#ffffff;color:#04122e!important}
 /* meta + lista */
 html body #br #mid{display:flex;flex-direction:column}
 html body #br #fastMeta{color:#8fe6ff!important;font-weight:700;font-size:clamp(13px,2.8vh,24px)!important;padding:.4vh .6vw 1vh}
