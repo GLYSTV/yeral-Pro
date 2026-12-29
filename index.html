@@ -3751,5 +3751,11 @@ html body #br.vm .brb.brb{grid-template-columns:29% minmax(0,1fr)!important}
 html body #br #cc .cat.cat.cat span{font-size:clamp(12px,2.5vh,24px)!important}
 html body #br #cc .cat.cat.cat small{min-width:1.6em!important}
 </style>
+<script>/* Guardar el inicio antiguo en una caja oculta (sigue disponible para el código) */
+(function(){var home=document.getElementById('home'),box=document.createElement('div');box.id='yold';
+box.style.setProperty('display','none','important');home.appendChild(box);
+function m(){Array.prototype.slice.call(home.children).forEach(function(e){if(e.id!=='yh'&&e!==box)box.appendChild(e)})}
+m();new MutationObserver(m).observe(home,{childList:true});
+var v=document.createElement('span');v.textContent='diseño 2';v.style.cssText='position:absolute;right:4px;bottom:1px;font-size:9px;opacity:.6;color:#fff';document.getElementById('yh').appendChild(v)})();</script>
 </body>
 </html>
