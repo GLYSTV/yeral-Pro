@@ -3752,5 +3752,34 @@ box.style.setProperty('display','none','important');home.appendChild(box);
 function m(){Array.prototype.slice.call(home.children).forEach(function(e){if(e.id!=='yh'&&e!==box)box.appendChild(e)})}
 m();new MutationObserver(m).observe(home,{childList:true});
 })();</script>
+<script id="yeral-yh-nav">
+/* Inicio con control de TV: solo TV, Películas, Series y Perfil, Listas, Configuración, Historial */
+(function(){
+var TOP=['prof','hLists','hSet','hRep'],BOT=['live','vod','series'],top=0,bot=1;
+var Y=document.getElementById('yh');
+['exit','fav'].forEach(function(a){Y.querySelector('[data-a='+a+']').tabIndex=-1});
+function el(a){return Y.querySelector('[data-a='+a+']')}
+function shown(i){var e=document.getElementById(i);return !!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'}
+function on(){
+ if(!Y.getClientRects().length||shown('br')||shown('login')||shown('intro'))return false;
+ return !document.querySelector('.mod:not(.hide),#featuredModal.open,#seriesPicker.open,#yeralUpdateBox.show')&&!(window.GS&&GS.open)&&!(typeof dtOpen==='function'&&dtOpen())}
+function where(){var a=document.activeElement&&document.activeElement.dataset.a,i=TOP.indexOf(a);
+ if(i>=0){top=i;return 'top'}i=BOT.indexOf(a);if(i>=0){bot=i;return 'bot'}return ''}
+window.addEventListener('keydown',function(e){
+ var d={37:'L',38:'U',39:'R',40:'D',21:'L',19:'U',22:'R',20:'D'}[e.keyCode]||{ArrowLeft:'L',ArrowUp:'U',ArrowRight:'R',ArrowDown:'D'}[e.key];
+ var ok=e.keyCode===13||e.keyCode===23||e.key==='Enter';
+ if((!d&&!ok)||!on())return;
+ var w=where();
+ if(ok&&w)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(!w){el(BOT[bot]).focus();return}
+ if(w==='top'){if(d==='L'&&top>0)top--;if(d==='R'&&top<3)top++;el(d==='D'?BOT[bot]:TOP[top]).focus()}
+ else{if(d==='L'&&bot>0)bot--;if(d==='R'&&bot<2)bot++;el(d==='U'?TOP[top]:BOT[bot]).focus()}
+},true);
+document.addEventListener('focusin',where);
+/* al entrar o volver al inicio, dejar marcada la última tarjeta (la primera vez, Películas); nunca queda en el vacío */
+setInterval(function(){if(on()&&!where())el(BOT[bot]).focus()},300);
+})();
+</script>
 </body>
 </html>
